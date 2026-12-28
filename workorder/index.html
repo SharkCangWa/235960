@@ -18,11 +18,14 @@
   <span class="tag">工单 T-0060</span><span class="tag">夜班</span><span class="tag">内测校对</span>
   <h1>夜班校对台</h1>
   <p class="msmall">值班校对员：<b data-wo-nick>尚未登记</b>　｜　班次：23:58—00:05　｜　工单状态：<span data-wo-status>待校对</span></p>
-  <div class="mnote" data-handover-bar style="border-left-color:#7a2e1d">
+  <div class="mnote" data-phase-show="fixed" hidden style="border-left-color:#7a2e1d">
+    <b>本班工单 T-0060 已归档。</b>校对台转为只读，未完成项随归档关闭；下一班 T-0061 待开放。<a href="../receipts/arc-2026-0060/">查看归档回执</a>
+  </div>
+  <div class="mnote" data-handover-bar data-phase-hide="fixed" style="border-left-color:#7a2e1d">
     <b>交接异常：</b>上一班未完成交班。待核异常时间戳 <b>60 条</b>，均指向 <b>1999-12-31 23:59:60</b>。<br>
     <span class="msmall">首项线索：从 1999-12-31 头版新闻入手，查钟楼管理所报修记录。</span>
   </div>
-  <div class="mnote" data-goal-box><b>本班下一步：</b><span data-goal-text>先完成夜班登记</span>　<a class="mbtn" style="padding:4px 12px;font-size:13px" href="../join/" data-goal-link>前往志愿者入口</a></div>
+  <div class="mnote" data-goal-box data-phase-hide="fixed"><b data-goal-label>本班下一步：</b><span data-goal-text>先完成夜班登记</span>　<a class="mbtn" style="padding:4px 12px;font-size:13px" href="../join/" data-goal-link>前往志愿者入口</a></div>
   <div class="mmetrics">
     <div><b data-wo-metric-done>0 / 3</b><span>已核对条目</span></div>
     <div><b data-wo-metric-labels>0</b><span>已打开档案</span></div>

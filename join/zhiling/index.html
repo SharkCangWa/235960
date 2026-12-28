@@ -15,13 +15,22 @@
 <div class="mhead"><div class="mw"><div><div class="brand">临雾千禧记忆数字馆</div><div class="sub">LINWU MILLENNIUM MEMORY ARCHIVE · 内测 2026.12</div></div><div class="mnav"><a href="../../">首页</a><a href="../../workorder/">校对台</a><a href="../../treasure/">馆藏</a><a href="../../join/" style="border-color:#d9b36c">志愿者</a><a href="../../treasure/t-0060/notes/">校注</a><a href="../../about/">关于</a></div></div></div>
 <div class="mw">
 <div class="mcard">
-  <span class="tag">工单 T-0060</span><span class="tag">夜班校对</span>
+  <span data-phase-hide="fixed"><span class="tag">工单 T-0060</span><span class="tag">夜班校对</span></span>
+  <span data-phase-show="fixed" hidden><span class="tag">工单 T-0060 已归档</span><span class="tag">留存查阅</span></span>
   <h1>夜班校对指令书</h1>
   <p class="msmall">发单：临雾千禧记忆数字馆筹备组　｜　发单时间：2026-12-27 23:58　｜　收单：夜班校对员（您）</p>
-  <div class="mnote" style="border-left-color:#7a2e1d">
+  <div class="mnote" data-phase-show="fixed" hidden style="border-left-color:#7a2e1d">
+    <b>本班已归档。</b>本指令书仅作留存查阅；下一班 T-0061 待开放，报名尚未受理。
+  </div>
+  <div class="mnote" data-phase-hide="fixed" style="border-left-color:#7a2e1d">
     <b>请如实填写您的称呼（用于值班记录）：</b><br>
     <input class="m" id="nick" maxlength="12" placeholder="例如：小满" value="">　
     <button class="mbtn" id="go" type="button" style="padding:6px 16px;font-size:14px">我已阅读，进入工作台</button>
+  </div>
+  <div class="mnote" data-phase-show="fixed" hidden>
+    <b>本班已归档，无法再次进入工作台。</b><br>
+    如需查阅本班记录，可查看工单 T-0060 留存页。
+    <p style="margin-top:8px"><a class="mbtn ghost" href="../../workorder/t-0060/">查看工单 T-0060（留存）</a>　<a class="mbtn ghost" href="../../join/">返回报名页</a></p>
   </div>
   <h2>值班条例（共五条）</h2>
   <ol>
@@ -37,7 +46,9 @@
 <script>
 (function(){
   var b=document.getElementById('go');
+  if(!b) return;
   b.onclick=function(){
+    if(window.LW && LW.phase && LW.phase()==='fixed'){ location.href='../../join/'; return; }
     var n=(document.getElementById('nick').value||'').replace(/^\s+|\s+$/g,'');
     if(!n){ n='无名校对员'; }
     if(window.LW){ var s=LW.get(); s.nick=n; try{localStorage.setItem('lw235960_v1',JSON.stringify(s));}catch(e){} }
