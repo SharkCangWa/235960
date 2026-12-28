@@ -1,6 +1,6 @@
 (function () {
   var R = window.LWR, routes = R.routes;
-  var L = R.L, esc = R.esc, Q = R.Q, qs = R.qs, A = R.A, pbody = R.pbody, isArchived = R.isArchived;
+  var L = R.L, esc = R.esc, Q = R.Q, qs = R.qs, A = R.A, pbody = R.pbody, isArchived = R.isArchived, isRead = R.isRead;
   routes['/www/bbs/index.asp'] = function () {
     var body = pbody(
       '<div class="box"><div class="box-title">临雾信息港 · 网友论坛</div><div class="box-body">' +
@@ -43,8 +43,8 @@
       ['2楼', '阿强', '2000-01-01 00:15:02', '广播里的是十三下，我用录音机录下来了。现场的我没听见，我在网吧。'],
       ['3楼', '老猫', '2000-01-01 00:20:18', '别数了。'],
       ['4楼', '匿名', '2000-01-01 00:44:55', '你们有没有注意到 10 楼？'],
-      ['10楼', '匿名', '1999-12-31 23:59:60', '？'],
-      ['11楼', '零点', '1999-12-31 23:59:60', '我这边还有一条队列没跑完，等我一下。'],
+      ['10楼', '匿名', isArchived() ? '2000-01-01 00:00:00' : '1999-12-31 23:59:60', isArchived() ? '（该楼时间戳已随归档归并）' : '？'],
+      ['11楼', '零点', isArchived() ? '2000-01-01 00:00:00' : '1999-12-31 23:59:60', isArchived() ? '（该楼内容已随归档归并）' : '我这边还有一条队列没跑完，等我一下。'],
       ['12楼', '匿名', '2000-01-01 00:01:00', '刚才那是谁？'],
       ['13楼', '系统', '2000-01-01 00:01:00', '本帖已被管理员锁定。']
     ];
@@ -64,17 +64,21 @@
     if (Q.id !== '1213') {
       return R.era('快照不存在', R.hdr('www'), pbody('<h1 class="eh">快照不存在</h1><p>' + A('/www/bbs/list.asp?board=1', '返回临雾杂谈') + '</p>'), R.FOOT.www);
     }
+    var snapT = isArchived() ? '2000-01-01 00:00:00' : '23:59:60';
+    var snapNote = isArchived()
+      ? '检测到 1 条时间戳越界记录（UIN 235960），已随归档归并至 2000-01-01 00:00:00。'
+      : '检测到 1 条时间戳越界记录（UIN 235960，T=1999-12-31 23:59:60）。已隔离，等待值班机务员本人确认。';
     var body = pbody(
       '<h1 class="eh">页面快照 · 临雾杂谈 #1213</h1>' +
       '<div class="notice">本快照由系统于 <b>2000-01-01 00:01:00</b> 自动保存（抓取进程：值班机 ZBJ-01）。与当前页面不一致之处，以快照为准。</div>' +
       '<div class="box"><div class="box-title">原帖（快照）　主题：今晚跨年夜，大家听到钟声数了几声？</div><div class="box-body">' +
       '<div class="msg"><span class="t">00:03:12</span><b>夜猫子</b>：我在新世纪网吧听的广场广播，数了两遍，好像十三下？旁边哥们非说是十一下。你们呢？</div>' +
       '<div class="msg"><span class="t">00:09:40</span><b>小鱼</b>：我在钟楼下面。十一下。没了。</div>' +
-      '<div class="msg" style="background:#fff0f0;padding:4px"><span class="t">23:59:60</span><b>零点（11楼）</b>：我这边还有一条队列没跑完，等我一下。</div>' +
-      '<div class="msg"><span class="t">00:01:00</span><b>系统</b>：检测到 1 条时间戳越界记录（UIN 235960，T=1999-12-31 23:59:60）。已隔离，等待值班机务员本人确认。<br><span class="small">（注：当前页面中的 12 楼“刚才那是谁？”为快照保存后新增，未收录。）</span></div>' +
+      '<div class="msg" style="background:#fff0f0;padding:4px"><span class="t">' + snapT + '</span><b>零点（11楼）</b>：' + (isArchived() ? '（该楼内容已随归档归并）' : '我这边还有一条队列没跑完，等我一下。') + '</div>' +
+      '<div class="msg"><span class="t">00:01:00</span><b>系统</b>：' + snapNote + '<br><span class="small">（注：当前页面中的 12 楼“刚才那是谁？”为快照保存后新增，未收录。）</span></div>' +
       '</div></div>' +
       '<p class="small">快照文件：/www/bbs/snapshot_1213/（只读） ｜ ' + A('/www/bbs/view.asp?id=1213', '返回主题当前页面') + '</p>');
-    return R.era('页面快照 #1213——临雾信息港论坛', R.hdr('www'), body, R.FOOT.www);
+    return R.era((isArchived() ? '页面快照 #1213（已归档）' : '页面快照 #1213') + '——临雾信息港论坛', R.hdr('www'), body, R.FOOT.www);
   };
 
   routes['/www/chat/index.asp'] = function () {
@@ -142,7 +146,7 @@
       inner = '<h1 class="eh">寻呼留言查询结果</h1>' +
         '<table class="tbl">' +
         '<tr><th style="width:140px">寻呼代码</th><td><b>1213</b>　老地方见；若等不到，我先走了</td></tr>' +
-        '<tr><th>被呼号码</th><td>235960（中文 BP 机）　机主：<span class="fix-name">何冬</span></td></tr>' +
+        '<tr><th>被呼号码</th><td>235960（中文 BP 机）　机主：<span data-phase-text data-pre="何冬" data-fixed="某机务员">何冬</span></td></tr>' +
         '<tr><th>主叫号码</th><td>201 磁卡电话　卡号 201****0413　' + A('/www/service/info/', '点此查询此卡余额') + ' <span class="small">（凭尾号 0413 查询）</span></td></tr>' +
         '<tr><th>受理坐席</th><td>126 人工台 11 号坐席（林晓梅）</td></tr>' +
         '<tr><th>呼叫时间</th><td>1999-12-31 23:58:04</td></tr>' +
@@ -151,7 +155,12 @@
         '<tr><th>送达时间</th><td class="green">2000-01-01 00:01:00（网关重试 1 次后送达）</td></tr>' +
         '<tr><th>送达状态</th><td>寻呼台侧已送达（BP 机收到代码 1213）</td></tr>' +
         '</table>' +
-        '<div class="notice">备注：该留言在 23:59 网关切换时进入重试队列，00:01 重试送达 BP 机；机主是否确认收件，以 OICQ 值班队列为准。<br><b>另：</b>机主 235960 名下另有一条 23:59:30 的 OICQ 待发队列记录 Q-2000-0001，内容与本条相同，状态“等待确认”（机主尚未点“放行”）。</div>';
+        '<div class="notice">备注：该留言在 23:59 网关切换时进入重试队列，00:01 重试送达 BP 机；机主是否确认收件，以 OICQ 值班队列为准。<br><b>另：</b>' +
+        (isArchived()
+          ? '机主 235960 名下的 OICQ 待发队列记录 Q-2000-0001 已随归档清理（0 条），相关异常时间戳已归并。'
+          : (isRead()
+            ? '机主 235960 名下的 OICQ 待发队列记录 Q-2000-0001 已由值班机务员本人确认收件（已读回执已发往 102458），235960 已离线（值班结束）。'
+            : '机主 235960 名下另有一条 23:59:30 的 OICQ 待发队列记录 Q-2000-0001，内容与本条相同，状态“等待确认”（机主尚未点“放行”）。')) + '</div>';
     } else if (code === '2000') {
       inner = '<h1 class="eh">寻呼留言查询结果</h1><table class="tbl">' +
         '<tr><th style="width:140px">寻呼代码</th><td><b>2000</b>　新年快乐</td></tr>' +
@@ -181,7 +190,7 @@
       '<tr><td>2</td><td>夜猫子</td><td class="green">在线（新世纪网吧 12 号机）</td></tr>' +
       '<tr><td>3</td><td>阿强</td><td class="green">在线</td></tr>' +
       '<tr><td>4</td><td>小鱼</td><td class="offline">离开（23:53 离开聊天室）</td></tr>' +
-      '<tr><td>5</td><td><span class="fix-name">零点</span>（235960）</td><td class="red">值班中 · 永久在线</td></tr>' +
+      '<tr><td>5</td><td>' + (isArchived() ? '235960（已注销）' : '<span data-phase-text data-pre="零点" data-fixed="零点">零点</span>（235960）') + '</td><td class="' + (isArchived() ? 'offline' : (isRead() ? 'offline' : 'red')) + '">' + (isArchived() ? '已注销' : (isRead() ? '离线（值班结束）' : '值班中 · 永久在线')) + '</td></tr>' +
       '<tr><td>6—13</td><td colspan="2">其他游客 / 匿名 / <span class="offline">（部分昵称已被系统隐藏）</span></td></tr>' +
       '</table>' +
       '<p style="margin:10px 0"><a class="btn btn-primary" href="' + L('/chat/room.asp?room=1&nick=' + encodeURIComponent(R.nick())) + '">进入房间一 · 灵异茶座</a>　' + A('/chat/archive/19991231_2350/', '查看跨年夜存档') + '</p>' +

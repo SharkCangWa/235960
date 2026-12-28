@@ -76,9 +76,26 @@
     isLoggedIn: function () { return !!this.get().loggedIn; },
     isInvisible: function () { return !!this.get().invisible; },
     setResult: function (type) {
-      var s = this.get(); s.result = type; s.resultAt = Date.now(); save(s);
+      var s = this.get();
+      var prev = s.result || s.ending || null;
+      if (prev === 'fixed' && type !== 'fixed') return;
+      if (type === 'fixed') {
+        s.result = 'fixed';
+      } else if (type === 'read') {
+        s.result = 'read';
+        s.wasRead = true;
+      } else {
+        s.result = type;
+      }
+      s.resultAt = Date.now();
+      save(s);
     },
     result: function () { var s = this.get(); return s.result || s.ending || null; },
+    phase: function () {
+      var r = this.result();
+      return r === 'fixed' ? 'fixed' : (r === 'read' ? 'read' : 'pre');
+    },
+    wasRead: function () { var s = this.get(); return !!(s.wasRead || s.result === 'read'); },
     mark: function (name) {
       var s = this.get();
       s.flags = s.flags || {};
@@ -102,6 +119,7 @@
           var k = localStorage.key(i);
           if (k && k.indexOf('lw235960_draft_') === 0) localStorage.removeItem(k);
         }
+        sessionStorage.removeItem('lw235960_action');
       } catch (e) {}
     },
     sfxOn: sfxEnabled,
@@ -111,28 +129,35 @@
   };
   window.LW = LW;
 
-  function maskNames(root) {
-    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
-    var n, list = [];
-    while ((n = walker.nextNode())) {
-      if (n.nodeValue && n.nodeValue.indexOf('何冬') !== -1) list.push(n);
-    }
-    list.forEach(function (t) {
-      var p = t.parentNode;
-      if (!p) return;
-      var tag = (p.nodeName || '').toLowerCase();
-      if (tag === 'script' || tag === 'style') return;
-      t.nodeValue = t.nodeValue.split('何冬').join('某机务员');
-    });
-  }
-
   function applyArchiveState() {
-    var result = LW.result();
-    if (result === 'fixed') {
-      document.documentElement.setAttribute('data-mode', 'archived');
-      maskNames(document.body);
-      var hides = document.querySelectorAll('[data-archive-hide]');
-      for (var i = 0; i < hides.length; i++) hides[i].style.display = 'none';
+    var phase = LW.phase();
+    document.documentElement.setAttribute('data-phase', phase);
+    document.documentElement.setAttribute('data-mode', phase === 'fixed' ? 'archived' : (phase === 'read' ? 'receipt' : 'pre'));
+
+    var shows = document.querySelectorAll('[data-phase-show]');
+    for (var a = 0; a < shows.length; a++) {
+      var allow = (' ' + shows[a].getAttribute('data-phase-show') + ' ').indexOf(' ' + phase + ' ') !== -1;
+      shows[a].hidden = !allow;
+      shows[a].style.display = allow ? '' : 'none';
+    }
+    var hides = document.querySelectorAll('[data-phase-hide]');
+    for (var b = 0; b < hides.length; b++) {
+      var deny = (' ' + hides[b].getAttribute('data-phase-hide') + ' ').indexOf(' ' + phase + ' ') !== -1;
+      hides[b].hidden = deny;
+      if (deny) hides[b].style.display = 'none';
+    }
+    var ptexts = document.querySelectorAll('[data-phase-text]');
+    for (var c = 0; c < ptexts.length; c++) {
+      var txt = ptexts[c].getAttribute('data-' + phase);
+      if (txt === null) txt = ptexts[c].getAttribute('data-pre');
+      if (txt !== null) ptexts[c].textContent = txt;
+    }
+
+    if (phase === 'fixed') {
+      var ahides = document.querySelectorAll('[data-archive-hide]');
+      for (var i = 0; i < ahides.length; i++) { ahides[i].style.display = 'none'; ahides[i].hidden = true; }
+      var ashows = document.querySelectorAll('[data-archive-show]');
+      for (var si = 0; si < ashows.length; si++) { ashows[si].hidden = false; ashows[si].style.display = ''; }
       var cnts = document.querySelectorAll('[data-counter]');
       for (var j = 0; j < cnts.length; j++) cnts[j].textContent = '00060';
       var titles = document.querySelectorAll('[data-archive-title]');
@@ -140,8 +165,13 @@
       var s0 = LW.get();
       var roles = document.querySelectorAll('[data-archive-role]');
       for (var r = 0; r < roles.length; r++) roles[r].textContent = '零点值班员：' + (s0.nick || '你');
-    } else if (result === 'read') {
-      document.documentElement.setAttribute('data-mode', 'receipt');
+      var dutyStatus = document.querySelectorAll('[data-archive-duty-status]');
+      for (var ds = 0; ds < dutyStatus.length; ds++) dutyStatus[ds].textContent = '已完成';
+      var slotStatus = document.querySelectorAll('[data-archive-slot-status]');
+      for (var ss = 0; ss < slotStatus.length; ss++) slotStatus[ss].textContent = '已归档（记录已抹平）';
+    } else {
+      var oldShows = document.querySelectorAll('[data-archive-show]');
+      for (var os = 0; os < oldShows.length; os++) { oldShows[os].hidden = true; oldShows[os].style.display = 'none'; }
     }
   }
 
@@ -190,6 +220,26 @@
     }
     return out + '</span>';
   }
+  function updatedByPath(path) {
+    var rules = [
+      ['/home/yemaozi/', '2000-01-01 02:10'],
+      ['/home/xiaomei/', '2000-01-01 00:40'],
+      ['/home/laoluo/', '2000-01-02'],
+      ['/home/xuyuan/', '2000-01-01 01:20'],
+      ['/home/laopang/', '2000-01-02 10:00'],
+      ['/home/laomao/', '2000-01-01 00:01'],
+      ['/home/zhidian/', '1999-12-31 23:58'],
+      ['/www/bbs/view.asp', '2000-01-01 00:44'],
+      ['/www/bbs/list.asp', '2000-01-01 00:03'],
+      ['/www/bbs/index.asp', '2000-01-01 00:01'],
+      ['/chat/index.asp', '2000-01-01 00:01'],
+      ['/chat/room.asp', '2000-01-01 00:01'],
+      ['/fm/order/20000101.asp', '2000-01-01'],
+      ['/www/news/19991231/', '1999-12-31 23:58']
+    ];
+    for (var i = 0; i < rules.length; i++) if (path.indexOf(rules[i][0]) !== -1) return rules[i][1];
+    return null;
+  }
   function addPageStamp() {
     if (!document.body || !document.body.classList.contains('era')) return;
     var foot = document.querySelector('.footer');
@@ -206,10 +256,11 @@
     var mins = 18 * 60 + (hashStr(path + '#t') % 355);
     var timeStr = ('0' + Math.floor(mins / 60)).slice(-2) + ':' + ('0' + (mins % 60)).slice(-2);
     var explicit = (document.body.textContent || '').indexOf('本页最后更新') !== -1;
+    var updated = updatedByPath(location.pathname) || ('1999-12-31 ' + timeStr);
     var stamp = document.createElement('div');
     stamp.className = 'pagestamp';
     stamp.innerHTML =
-      (explicit ? '' : '本页最后更新：1999-12-31 ' + timeStr + '　｜　') +
+      (explicit ? '' : '本页最后更新：' + updated + '　｜　') +
       '您是第 ' + odometer(total) + ' 位访问者　｜　' +
       '<a href="#" data-add-fav>加入收藏</a>　｜　' +
       '<a href="#" data-set-home>设为首页</a>';
@@ -348,14 +399,24 @@
   function syncMailState() {
     var box = document.querySelector('[data-mailbox-page]');
     if (box) {
+      var before = LW.get().flags || {};
       if (!LW.has('mail_read')) LW.mark('mail_read');
+      if (before.chk_time && !LW.has('mail2_read')) LW.mark('mail2_read');
+      var stM = LW.get();
+      if ((stM.wasRead || stM.result === 'read') && !LW.has('mail_end_read')) LW.mark('mail_end_read');
+      if (stM.result === 'fixed' && !LW.has('mail_end_fixed')) LW.mark('mail_end_fixed');
       var unreadEls = document.querySelectorAll('[data-mail-unread]');
-      for (var i = 0; i < unreadEls.length; i++) unreadEls[i].textContent = '未读 0 封';
+      var unreadNow = mailUnread(LW.get());
+      for (var i = 0; i < unreadEls.length; i++) unreadEls[i].textContent = '未读 ' + unreadNow + ' 封';
       var badges = document.querySelectorAll('[data-unread-mail]');
       for (var j = 0; j < badges.length; j++) badges[j].textContent = '【已读】';
+      var badges2 = document.querySelectorAll('[data-unread-mail2]');
+      for (var j2 = 0; j2 < badges2.length; j2++) badges2[j2].textContent = '【已读】';
+      var ebadges = document.querySelectorAll('[data-end-badge]');
+      for (var j3 = 0; j3 < ebadges.length; j3++) ebadges[j3].textContent = '【已读】';
     }
     var links = document.querySelectorAll('[data-mail-link-count]');
-    var unread = LW.has('mail_read') ? 0 : 1;
+    var unread = mailUnread(LW.get());
     for (var k = 0; k < links.length; k++) links[k].textContent = '（' + unread + '）';
   }
 
@@ -376,8 +437,7 @@
     if (f.pager_view) notes.push('23:59:47　寻呼留言 1213 与待发队列内容一致。');
     if (f.dial) notes.push('23:59:49　169 拨号日志：远程主机时间 23:59:60。');
     if (f.listen_song) notes.push('23:59:52　试听带《送小鱼》已回放。带尾有 0.3 秒空白，不是损坏。');
-    if (f.addfriend) notes.push('23:59:55　好友验证通过：值班机房 6 楼。');
-    if (done === 3) notes.push('（系统批注 S）第 60 条不用核。60 号槽位不在工单里，在 /system 的 1999/1231 下面。时间会自己走到你那一格。');
+    if (done === 3) notes.push('（系统批注 S）第 60 条不用核。60 号槽位不在工单里，在 /system/1999/1231/60.asp（60 号缓冲槽）。时间会自己走到你那一格。');
     return notes;
   }
   function goalInfo(st) {
@@ -414,7 +474,17 @@
     map.forEach(function (x) { if (!used[x[1]] && has(x[0])) { used[x[1]] = true; out.push(x[1]); } });
     return out;
   }
-  function mailUnread(st) { var f = (st && st.flags) || {}; return f.mail_read ? 0 : 1; }
+  function mailUnread(st) {
+    var f = (st && st.flags) || {};
+    var n = (f.mail_read ? 0 : 1) + ((f.chk_time && !f.mail2_read) ? 1 : 0);
+    if (st && st.result === 'fixed') {
+      if ((st.wasRead || st.result === 'read') && !f.mail_end_read) n++;
+      if (!f.mail_end_fixed) n++;
+    } else if (st && (st.wasRead || st.result === 'read')) {
+      if (!f.mail_end_read) n++;
+    }
+    return n;
+  }
   function setText(sel, txt) { var el = document.querySelector(sel); if (el) el.textContent = txt; }
   function hydrateModern() {
     var page = document.querySelector('[data-modern-page]');
@@ -439,7 +509,7 @@
       setText('[data-wo-row-t0060-status]', done === 3 ? '三项已核对' : '待核对 ' + (3 - done) + ' 项');
       setText('[data-wo-row-evidence-status]', done === 3 ? '三项客观记录已归档' : '已写入 ' + done + ' / 3 条');
       setText('[data-wo-row-review-status]', reviewState);
-      setText('[data-wo-row-mail-status]', unread ? '有 1 封新通知' : '没有未读通知');
+      setText('[data-wo-row-mail-status]', unread ? '有 ' + unread + ' 封新通知' : '没有未读通知');
       setText('[data-wo-row-progress-status]', '已打开 ' + labels.length + ' 条档案记录');
       var rec = document.querySelector('[data-wo-recent]');
       if (rec) {
@@ -475,7 +545,10 @@
       if (nb) {
         if (notes.length) {
           nb.hidden = false;
-          nb.innerHTML = '<h2>系统批注</h2><div class="mnote">' + notes.map(function (n) { return '<div>' + escHtml(n) + '</div>'; }).join('') + '</div>';
+          nb.innerHTML = '<h2>系统批注</h2><div class="mnote">' + notes.map(function (n) {
+            var line = escHtml(n).replace('/system/1999/1231/60.asp', '<a href="' + rootLink('/system/1999/1231/60.asp') + '">/system/1999/1231/60.asp</a>');
+            return '<div>' + line + '</div>';
+          }).join('') + '</div>';
         } else {
           nb.hidden = true; nb.innerHTML = '';
         }
@@ -615,14 +688,114 @@
     }
 
     if (kind === 'mailbox') {
+      var m2 = document.querySelector('[data-mail2]');
+      if (m2) m2.style.display = f.chk_time ? '' : 'none';
+      var eRead = document.querySelector('[data-end-mail="read"]');
+      var eFixed = document.querySelector('[data-end-mail="fixed"]');
+      if (eRead) eRead.hidden = !(st.wasRead || st.result === 'read');
+      if (eFixed) eFixed.hidden = !(st.result === 'fixed');
+      var eb = document.querySelectorAll('[data-end-badge]');
+      for (var ebi = 0; ebi < eb.length; ebi++) eb[ebi].textContent = '【已读】';
       var mnotes = checklistNotes(st);
       var mbox = document.querySelector('[data-mail-notes]');
       if (mbox) {
-        if (mnotes.length) mbox.innerHTML = '<div class="mail" style="border-left:4px solid #7a2e1d"><b>【系统】校对批注抄送</b> <span class="msmall">— 工单 T-0060 自动记录</span><div style="margin-top:8px">' + mnotes.map(escHtml).join('<br>') + '</div></div>';
+        if (mnotes.length) mbox.innerHTML = '<div class="mail" style="border-left:4px solid #7a2e1d"><b>【系统】校对批注抄送</b> <span class="msmall">— 工单 T-0060 自动记录</span><div style="margin-top:8px">' + mnotes.map(function (n) { return escHtml(n).replace('/system/1999/1231/60.asp', '<a href="' + rootLink('/system/1999/1231/60.asp') + '">/system/1999/1231/60.asp</a>'); }).join('<br>') + '</div></div>';
         else mbox.innerHTML = '';
       }
       return;
     }
+
+    if (kind === 'receipt') {
+      var signed = !!f.review_ok;
+      var tag = document.querySelector('[data-receipt-tag]');
+      var status = document.querySelector('[data-receipt-status]');
+      var pendingBox = document.querySelector('[data-receipt-pending]');
+      var signedBox = document.querySelector('[data-receipt-signed]');
+      var reviewer = document.querySelector('[data-receipt-reviewer]');
+      if (tag) {
+        tag.textContent = signed ? '已签收' : '待复核';
+        tag.className = signed ? 'tag tag-ok' : 'tag tag-warn';
+      }
+      if (status) {
+        status.textContent = signed ? '已签收（排序复核通过）' : '尚未提交时序复核，本签收单未生效';
+        status.className = signed ? 'verify-ok' : 'msmall';
+      }
+      if (pendingBox) pendingBox.hidden = signed;
+      if (signedBox) signedBox.hidden = !signed;
+      if (reviewer) reviewer.textContent = signed ? ((st.nick || '无名校对员') + '（夜班）') : '—（待签收）';
+      return;
+    }
+  }
+
+  function bindSmartForms() {
+    var forms = document.querySelectorAll('form[data-lw-form]');
+    for (var i = 0; i < forms.length; i++) (function (form) {
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var path = form.getAttribute('data-lw-form') || '';
+        var payload = { path: path };
+        var els = form.querySelectorAll('input[name],textarea[name],select[name]');
+        for (var j = 0; j < els.length; j++) {
+          var el = els[j];
+          if (el.disabled) continue;
+          if ((el.type === 'checkbox' || el.type === 'radio') && !el.checked) continue;
+          payload[el.name] = el.value;
+        }
+        try {
+          sessionStorage.setItem('lw235960_action', JSON.stringify(payload));
+        } catch (e) {
+          try { form.submit(); } catch (e2) {}
+          return;
+        }
+        var dest = form.getAttribute('action') || path;
+        var url = dest;
+        try { url = new URL(dest, location.href).href; } catch (e3) {}
+        location.href = url;
+      });
+    })(forms[i]);
+  }
+
+  function hydrateOicqHome() {
+    var root = document.querySelector('[data-qicq-home]');
+    if (!root) return;
+    var phase = LW.phase(), logged = LW.isLoggedIn();
+    var loginBox = root.querySelector('[data-qicq-login-box]');
+    var loggedBox = root.querySelector('[data-qicq-logged-box]');
+    var statusEl = root.querySelector('[data-qicq-home-status]');
+    if (loginBox) { loginBox.hidden = logged; loginBox.style.display = logged ? 'none' : ''; }
+    if (loggedBox) {
+      loggedBox.hidden = !logged;
+      loggedBox.style.display = logged ? '' : 'none';
+      var lt = loggedBox.querySelector('[data-qicq-logged-text]');
+      if (lt) lt.textContent = phase === 'fixed' ? '值班已归档：235960 已注销' : (phase === 'read' ? '值班已结束：235960 离线' : '已登录值班账户：235960（零点）');
+    }
+    if (statusEl) {
+      if (phase === 'fixed') statusEl.innerHTML = '当前在线：<b>12</b> 人<br><span class="red">235960（零点）：该用户已注销</span>';
+      else if (phase === 'read') statusEl.innerHTML = '当前在线：<b>12</b> 人<br><span class="offline">235960（零点）：离线（值班结束）· 最后登录 2000-01-01 00:01:00</span>';
+      else statusEl.innerHTML = '当前在线：<b>13</b> 人<br><span class="red">235960（零点）：值班中 · 永久在线</span>';
+    }
+  }
+
+  function syncOicqNav() {
+    if (!LW.isLoggedIn()) return;
+    var links = document.querySelectorAll('a[href]');
+    for (var i = 0; i < links.length; i++) {
+      var href = links[i].getAttribute('href') || '';
+      if (/\/qicq\/login\.asp(?:$|[?#])/.test(href) && (links[i].textContent || '').trim() === '登录') {
+        links[i].textContent = '我的 OICQ';
+        links[i].setAttribute('href', href.replace(/\/qicq\/login\.asp(?=$|[?#])/, '/qicq/main.asp'));
+      }
+    }
+  }
+
+  function hydrateMail163() {
+    var root = document.querySelector('[data-mail163-page]');
+    if (!root) return;
+    var ok = LW.has('findpwd');
+    var lock = root.querySelector('[data-mail163-lock]');
+    var inbox = root.querySelector('[data-mail163-inbox]');
+    if (lock) { lock.hidden = ok; lock.style.display = ok ? 'none' : ''; }
+    if (inbox) { inbox.hidden = !ok; inbox.style.display = ok ? '' : 'none'; }
   }
 
   function bindGlobalUI() {
@@ -670,20 +843,26 @@
         var ctxt = '本班校对清单：' + cn + ' / 3（时间戳 / 值班名单 / 待发留言）' + (cn === 3 ? ' · 已完成' : '');
         for (var ci = 0; ci < chks.length; ci++) chks[ci].textContent = ctxt;
       }
+      var visRows = document.querySelectorAll('[data-visitor-self]');
+      for (var vi = 0; vi < visRows.length; vi++) visRows[vi].style.display = (st.flags && st.flags.chk_time) ? '' : 'none';
     } catch (e) {}
     try {
       var clocks = document.querySelectorAll('[data-mirror-clock]');
       if (clocks.length) {
         var v = (LW.get().visited || []).length;
-        var t = v < 10 ? '23:58' : (v < 22 ? '23:59' : '23:59:60');
+        var t = LW.phase() === 'fixed' ? '00:00' : (v < 10 ? '23:58' : (v < 22 ? '23:59' : '23:59:60'));
         for (var i = 0; i < clocks.length; i++) clocks[i].textContent = t;
       }
     } catch (e) {}
     applyArchiveState();
     try { hydrateModern(); } catch (e) {}
+    try { hydrateOicqHome(); } catch (e2) {}
+    try { syncOicqNav(); } catch (e3) {}
+    try { hydrateMail163(); } catch (e4) {}
     try { addPageStamp(); } catch (e) {}
     try { addSfxToggle(); } catch (e) {}
     bindGlobalUI();
+    try { bindSmartForms(); } catch (e5) {}
     try { bindCheckForms(); } catch (e) {}
     try { bindSortable(); } catch (e) {}
     try { syncMailState(); } catch (e) {}

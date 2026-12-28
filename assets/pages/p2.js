@@ -1,6 +1,11 @@
 (function () {
   var R = window.LWR, routes = R.routes;
-  var L = R.L, esc = R.esc, Q = R.Q, qs = R.qs, A = R.A, pbody = R.pbody, isArchived = R.isArchived;
+  var L = R.L, esc = R.esc, Q = R.Q, qs = R.qs, A = R.A, pbody = R.pbody, isArchived = R.isArchived, isRead = R.isRead;
+  function p235() {
+    if (isArchived()) return { tag: '该用户已注销', desc: '最后登录：1999-12-31 23:59:59（离线）。该账户已随归档归并清理。' };
+    if (isRead()) return { tag: '离线（值班结束）', desc: '最后登录：2000-01-01 00:01:00。值班已结束，资料不再更新。' };
+    return { tag: '值班中 · 永久在线', desc: '最后登录：1999-12-31 23:59:60。该用户的资料自该时刻起未再更新。' };
+  }
   function soCat(u) {
     if (u.indexOf('/home/') === 0) return '个人主页';
     if (u.indexOf('/qicq') === 0) return 'OICQ';
@@ -46,9 +51,10 @@
     } else if (/^\d+$/.test(qv)) {
       res.push({ u: '/qicq/cgi-bin/user_info?uin=' + qv, t: 'OICQ 临雾节点 · QQ ' + qv + ' 的资料卡', s: '查看该用户的 OICQ 资料卡、最后登录时间与个人主页（临雾节点公开资料）。' });
       if (qv === '235960') {
-        res.push({ u: '/home/zhidian/', t: '零点的工作间', s: '何冬的个人主页 · “机器不会骗人，人会。” 我的相册（3 张）· 给我留言' });
+        var p = p235();
+        res.push({ u: '/home/zhidian/', t: '零点的工作间', s: isArchived() ? '零点的工作间（主人已注销 OICQ）· 相册（3 张）· 留言' : '何冬的个人主页 · “机器不会骗人，人会。” 我的相册（3 张）· 给我留言' });
         res.push({ u: '/school/autoexec/', t: '临雾二中校园网 · 微机室开机流程（AUTOEXEC.BAT）', s: '……CALL C:\\NET\\DIAL.BAT 169 235960 …… 请在网页快照中查看。' });
-        res.push({ u: '/qicq/cgi-bin/user_info?uin=235960', t: 'QQ 235960（零点）· 状态：值班中 · 永久在线', s: '最后登录：1999-12-31 23:59:60。该用户的资料自该时刻起未再更新。' });
+        res.push({ u: '/qicq/cgi-bin/user_info?uin=235960', t: 'QQ 235960（零点）· 状态：' + p.tag, s: p.desc });
       } else if (qv === '102458') {
         res.push({ u: '/home/xiaoyu/', t: '小鱼的糖果盒', s: '许曼的个人主页 · 百货大楼钟表柜台 · 喜欢下雪天' });
       } else if (qv === '330013') {
@@ -65,11 +71,12 @@
         res.push({ u: '/home/laopang/', t: '老胖的录像厅', s: '红叶录像厅掌柜 · 通宵 3 元' });
       }
     } else if (qv.indexOf('何冬') !== -1) {
-      res.push({ u: '/home/zhidian/', t: '零点的工作间', s: '何冬的个人主页 · 临雾市电信局机务员 · QQ 235960' });
+      var pn = p235();
+      res.push({ u: '/home/zhidian/', t: '零点的工作间', s: isArchived() ? '零点的工作间（主人已注销 OICQ，主页停更）' : '何冬的个人主页 · 临雾市电信局机务员 · QQ 235960' });
       res.push({ u: '/www/news/19991231/', t: '备电亮起来的一夜：我市千年虫应急切换准备就绪', s: '值班机务员何冬在六楼机房为备份软盘贴标签……' });
       res.push({ u: '/school/teacher/luo/', t: '罗建国老师的主页', s: '1988 年到红旗小学教数学时，何冬是我班上的学生……' });
       res.push({ u: '/pager/memory/', t: '126 寻呼台 · 千禧留言收藏馆', s: '2000-01-01 00:01:00 中文机 235960 · 代码 1213' });
-      res.push({ u: '/qicq/cgi-bin/user_info?uin=235960', t: 'QQ 235960（零点）的资料卡', s: '值班中 · 永久在线 · 最后登录 1999-12-31 23:59:60' });
+      res.push({ u: '/qicq/cgi-bin/user_info?uin=235960', t: 'QQ 235960（零点）的资料卡', s: pn.tag + ' · ' + pn.desc });
     } else if (qv.indexOf('许曼') !== -1 || qv.indexOf('小鱼') !== -1) {
       res.push({ u: '/home/xiaoyu/', t: '小鱼的糖果盒', s: '许曼的个人主页 · 临雾二中高二(4)班 · 百货大楼钟表柜台' });
       res.push({ u: '/home/xiaoyu/diary/', t: '小鱼的日记', s: '1999.12.13 初雪 · 钟楼 · 等人的时候风很大' });
@@ -107,12 +114,13 @@
       res.push({ u: '/hotel/', t: '归栖旅馆欢迎您', s: '青石巷 9 号 · 单人间 38 元 · 本店客房介绍' });
       res.push({ u: '/hotel/room/', t: '归栖旅馆 · 客房介绍', s: '101…403、405 储藏室。' });
     } else if (qv.indexOf('灵异') !== -1 || qv.indexOf('茶座') !== -1 || qv.indexOf('怪谈') !== -1) {
-      res.push({ u: '/chat/notice/', t: '灵异茶座 · 版务公告【置顶】临雾千禧怪谈十则', s: '十则已经够多了。不要再问第 11 则。' });
+      res.push({ u: '/chat/notice/', t: '灵异茶座 · 版务公告【置顶】临雾千禧怪谈' + (isArchived() ? '九则' : '十则'), s: (isArchived() ? '九则' : '十则') + '已经够多了。不要再问第 11 则。' });
       res.push({ u: '/chat/index.asp', t: '灵异茶座 · 聊天室入口', s: '房间一 · 都市怪谈 · 今晚通宵开放' });
       res.push({ u: '/chat/archive/19991231_2350/', t: '灵异茶座 · 跨年夜存档（23:50—23:59）', s: '23:59:60 [零点]：这边还有一条队列没跑完，等我一下。' });
     } else if (qv.indexOf('零点') !== -1) {
-      res.push({ u: '/home/zhidian/', t: '零点的工作间', s: '何冬 · 临雾市电信局机务员 · QQ 235960' });
-      res.push({ u: '/qicq/cgi-bin/user_info?uin=235960', t: 'QQ 235960（零点）的资料卡', s: '值班中 · 永久在线' });
+      var pz = p235();
+      res.push({ u: '/home/zhidian/', t: '零点的工作间', s: isArchived() ? '零点的工作间（主人已注销 OICQ，主页停更）' : '何冬 · 临雾市电信局机务员 · QQ 235960' });
+      res.push({ u: '/qicq/cgi-bin/user_info?uin=235960', t: 'QQ 235960（零点）的资料卡', s: pz.tag + ' · ' + pz.desc });
       res.push({ u: '/pager/memory/', t: '126 寻呼台 · 千禧留言收藏馆', s: '2000-01-01 00:01:00 中文机 235960 · 代码 1213 · 寻呼台侧已送达（签收记录异常）' });
       res.push({ u: '/school/class/984/tongxuelu/', t: '高二(4)班同学录 · 第 60 页', s: '“前程似锦，后会有期。——零点”' });
     } else if (qv.indexOf('千年虫') !== -1 || qv.indexOf('Y2K') !== -1 || qv.indexOf('y2k') !== -1) {
