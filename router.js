@@ -1,11 +1,41 @@
 (function () {
-  var R = window.LWR, P = R.PATH;
+  var R = window.LWR, P = R.PATH, B = R.BASE;
+  function queryObj() {
+    var o = {}, s = (location.search || '').replace(/^\?/, '');
+    if (!s) return o;
+    s.split('&').forEach(function (kv) {
+      if (!kv) return;
+      var i = kv.indexOf('='), k = i >= 0 ? kv.slice(0, i) : kv, v = i >= 0 ? kv.slice(i + 1) : '';
+      try { k = decodeURIComponent(k); v = decodeURIComponent(v.replace(/\+/g, ' ')); } catch (e) {}
+      o[k] = v;
+    });
+    return o;
+  }
+  function goNew(path, search) {
+    location.replace(B + String(path).replace(/^\/+/, '') + (search || ''));
+  }
+  var Q = queryObj();
+  if (P === '/workorder/t-0060.asp') { goNew('/workorder/t-0060/', ''); return; }
+  if (P === '/workorder/evidence.asp') { goNew('/workorder/evidence/', ''); return; }
+  if (P === '/workorder/timeline.asp') { goNew('/workorder/timeline/', ''); return; }
+  if (P === '/progress.asp') { goNew('/progress/', ''); return; }
+  if (P === '/mailbox.asp') { goNew('/mailbox/', ''); return; }
+  if (P === '/workorder/check.asp') {
+    var it = (Q.item || '').trim();
+    if (it !== 'time' && it !== 'name' && it !== 'msg') it = '';
+    goNew('/workorder/check/' + (it ? it + '/' : ''), Q.checked === '1' ? '?checked=1' : '');
+    return;
+  }
+  if (P === '/workorder/receipt.asp') {
+    if ((Q.no || '').trim() === 'R-0060-01') goNew('/workorder/receipt/R-0060-01/', '');
+    else goNew('/workorder/', '');
+    return;
+  }
   function d(s) { return atob(s); }
   function pick(p) {
     if (p === d('L3FpY3EvY29ubi5hc3A=')) return 5;
     if (p.indexOf(d('L3N5c3RlbS8=')) === 0 || p.indexOf(d('L2RhdGEvbGlud3UubWRiLw==')) === 0) return 5;
     if (p.indexOf(d('L3NvLw==')) === 0) return 2;
-    if (p.indexOf(d('L3dvcmtvcmRlci8=')) === 0 || p === d('L3Byb2dyZXNzLmFzcA==') || p === d('L21haWxib3guYXNw')) return 1;
     if (p.indexOf(d('L3FpY3Ev')) === 0) return 4;
     return 3;
   }
