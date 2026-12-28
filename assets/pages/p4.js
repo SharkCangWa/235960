@@ -4,6 +4,7 @@
   function phase() { return R.phase(); }
   function fixed() { return phase() === 'fixed'; }
   function read() { return phase() === 'read'; }
+  function readFirst() { return !!(R.wasRead && R.wasRead()); }
   function qicqBody(inner, title) { return R.era(title || '临雾 OICQ 网页版', R.hdr('qicq'), pbody(inner), R.FOOT.qicq); }
   function back(uin) {
     return '<p class="small">' + A('/qicq/search.asp', '返回搜索') + ' ｜ ' + A('/qicq/', 'OICQ 首页') + (R.logged() ? ' ｜ ' + A('/qicq/main.asp', '我的 OICQ') : '') + '</p>';
@@ -24,6 +25,10 @@
   function userCard(uin) {
     var u = USERS[uin];
     if (uin === '235960' && fixed()) {
+      if (readFirst()) {
+        return qicqBody('<h1 class="eh">OICQ 用户资料</h1><div class="err" style="padding:14px"><b>该用户已注销。</b><br>您查询的号码 235960 已完成值班并注销（回执 ARC-2026-0060）。<br>最后登录：2000-01-01 00:01:00（已注销）</div>' +
+          '<div class="notice">该号码已于 2000-01-01 00:01:00 由值班机务员本人确认收件；归档后保留该登录时间与已读回执。待发队列：0 条。</div>' + back(), 'OICQ 用户资料 - 该用户已注销');
+      }
       return qicqBody('<h1 class="eh">OICQ 用户资料</h1><div class="err" style="padding:14px"><b>该用户已注销。</b><br>您查询的号码 235960 已于镜像归档中归并清理（回执 ARC-2026-0060）。<br>最后登录：1999-12-31 23:59:59（离线）</div>' +
         '<div class="notice">该号码下所有记录已合并为标准时间，不再显示“值班中”。待发队列：0 条。</div>' + back(), 'OICQ 用户资料 - 该用户已注销');
     }
@@ -84,7 +89,8 @@
     }
     var isMe = uin === '235960';
     if (isMe && fixed()) {
-      return R.era('该用户已注销 - QQ 235960', R.hdr('qicq'), pbody('<div class="oicq-win"><div class="oicq-title">QQ 235960</div><div style="padding:12px"><div class="err"><b>该用户已注销。</b>该号码下所有记录已归并清理（回执 ARC-2026-0060）。</div></div></div><p class="small">' + A('/qicq/', 'OICQ 首页') + '</p>'), R.FOOT.qicq);
+      var homeMsg = readFirst() ? '该号码已完成值班并注销；2000-01-01 00:01:00 的收件记录与已读回执保留。' : '该号码下所有记录已归并清理（回执 ARC-2026-0060）。';
+      return R.era('该用户已注销 - QQ 235960', R.hdr('qicq'), pbody('<div class="oicq-win"><div class="oicq-title">QQ 235960</div><div style="padding:12px"><div class="err"><b>该用户已注销。</b>' + homeMsg + '</div></div></div><p class="small">' + A('/qicq/', 'OICQ 首页') + '</p>'), R.FOOT.qicq);
     }
     var on = u.status === 'online' && !(isMe && read());
     var statusTop = on ? '<span style="color:#ffeb3b">● 值班中 · 永久在线</span>' : (isMe && read() ? '<span style="color:#ddd">○ 离线（值班结束）</span>' : '○ 离线');
@@ -215,7 +221,7 @@
             var isMe = u.uin === '235960';
             var suffix = isMe && fixed() ? '（该用户已注销）' : '';
             var st, last;
-            if (isMe && fixed()) { st = '<span class="offline">该用户已注销</span>'; last = '1999-12-31 23:59:59'; }
+            if (isMe && fixed()) { st = '<span class="offline">该用户已注销</span>'; last = readFirst() ? '2000-01-01 00:01:00' : '1999-12-31 23:59:59'; }
             else if (isMe && read()) { st = '<span class="offline">○ 离线（值班结束）</span>'; last = '2000-01-01 00:01:00'; }
             else if (u.status === 'online') { st = '<span class="red">值班中 · 永久在线</span>'; last = u.last; }
             else { st = '<span class="offline">离线</span>'; last = u.last; }
@@ -366,8 +372,12 @@
     if (!R.logged()) return qicqBody('<h1 class="eh">待发队列</h1><div class="err">请先登录。</div><p><a class="btn btn-primary" href="' + L('/qicq/login.asp') + '">前往登录</a></p>', 'OICQ 待发队列');
     var ph = phase();
     if (ph === 'fixed') {
-      return qicqBody('<h1 class="eh">待发队列（OUTBOX）</h1><div class="ok">队列为空（0 条）。<br>所有待发消息已于归档时合并清理（回执 ARC-2026-0060）。</div>' +
-        '<div class="notice">镜像修复完成：没有“待确认”的记录，也没有需要放行的消息。</div>' +
+      var first = readFirst();
+      return qicqBody('<h1 class="eh">待发队列（OUTBOX）</h1>' +
+        (first
+          ? '<div class="ok">队列为空（0 条）。<br>Q-2000-0001 已于 <b>2000-01-01 00:01:00</b> 由值班机务员本人确认收件（已读）；归档后已读回执记录保留。</div>'
+          : '<div class="ok">队列为空（0 条）。<br>所有待发消息已于归档时合并清理（回执 ARC-2026-0060）。</div>') +
+        '<div class="notice">' + (first ? '归档已完成：没有“待确认”的记录，2000-01-01 00:01:00 的收件记录未被改写。' : '镜像修复完成：没有“待确认”的记录，也没有需要放行的消息。') + '</div>' +
         '<p>' + A('/qicq/main.asp', '返回我的 OICQ') + ' ｜ ' + A('/system/archive.asp', '归档回执') + ' ｜ ' + A('/receipts/arc-2026-0060/', '查看归档回执单') + '</p>', '待发队列 - 空');
     }
     if (Q.act === 'send') {
@@ -420,7 +430,7 @@
     var ph = phase();
     if (window.LW) window.LW.logout();
     var note;
-    if (ph === 'fixed') note = '<div class="notice">系统提示：235960 已注销（归档回执 ARC-2026-0060）。</div>';
+    if (ph === 'fixed') note = '<div class="notice">系统提示：235960 已注销（' + (readFirst() ? '先放行后归档，最后登录 2000-01-01 00:01:00；' : '') + '归档回执 ARC-2026-0060）。</div>';
     else if (ph === 'read') note = '<div class="notice">系统提示：235960 已离线（值班结束），最后登录 2000-01-01 00:01:00。</div>';
     else note = '<div class="notice">系统提示：235960 的会话仍保持“值班中 · 永久在线”。<br><span class="small">（最后登录：1999-12-31 23:59:60）</span></div>';
     return qicqBody('<h1 class="eh">已退出 OICQ</h1><div class="ok">您已安全退出临雾 OICQ 网页版。请关闭浏览器，或清除 IE 缓存。</div>' + note +

@@ -1,8 +1,11 @@
 (function () {
   var R = window.LWR, routes = R.routes;
-  var L = R.L, esc = R.esc, Q = R.Q, qs = R.qs, A = R.A, pbody = R.pbody, isArchived = R.isArchived, isRead = R.isRead;
+  var L = R.L, esc = R.esc, Q = R.Q, qs = R.qs, A = R.A, pbody = R.pbody, isArchived = R.isArchived, isRead = R.isRead, everRead = R.wasRead;
   function p235() {
-    if (isArchived()) return { tag: '该用户已注销', desc: '最后登录：1999-12-31 23:59:59（离线）。该账户已随归档归并清理。' };
+    if (isArchived()) {
+      if (everRead && everRead()) return { tag: '该用户已注销', desc: '最后登录：2000-01-01 00:01:00（已注销）。该账户已先放行后归档，已读回执记录保留。' };
+      return { tag: '该用户已注销', desc: '最后登录：1999-12-31 23:59:59（离线）。该账户已随归档归并清理。' };
+    }
     if (isRead()) return { tag: '离线（值班结束）', desc: '最后登录：2000-01-01 00:01:00。值班已结束，资料不再更新。' };
     return { tag: '值班中 · 永久在线', desc: '最后登录：1999-12-31 23:59:60。该用户的资料自该时刻起未再更新。' };
   }

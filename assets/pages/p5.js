@@ -4,6 +4,7 @@
   function phase() { return R.phase(); }
   function fixed() { return phase() === 'fixed'; }
   function read() { return phase() === 'read'; }
+  function readFirst() { return !!(R.wasRead && R.wasRead()); }
   function sysLink(u, t) { return '<a href="' + L(u) + '">' + t + '</a>'; }
 
   var USERS = {
@@ -34,13 +35,18 @@
     var rows = Object.keys(USERS).map(function (k) {
       var u = USERS[k], real = u.real, status = u.status, last = u.last;
       if (k === '235960') {
-        if (fixed()) { real = '某机务员'; status = 'canceled'; last = '1999-12-31 23:59:59'; }
+        if (fixed()) { real = '某机务员'; status = 'canceled'; last = readFirst() ? '2000-01-01 00:01:00' : '1999-12-31 23:59:59'; }
         else if (read()) { status = 'offline（值班结束）'; last = '2000-01-01 00:01:00'; }
       }
       return '<tr><td>' + u.uin + '</td><td>' + u.nick + '</td><td>' + real + '</td><td>' + status + '</td><td>' + last + '</td><td>' + u.home + '</td></tr>';
     }).join('');
+    var noteFixed = readFirst()
+      ? '备注：uin=235960 已于归档中标记为注销（回执 ARC-2026-0060），最后登录保留为 2000-01-01 00:01:00；其余异常记录已归并清理。'
+      : '备注：uin=235960 已于归档中标记为注销并归并清理（回执 ARC-2026-0060），所有记录不再显示异常时间戳。';
+    if (read()) noteFixed = '备注：uin=235960 的 outbox 已由值班机务员本人确认收件（2000-01-01 00:01:00），状态更新为离线（值班结束）。';
+    if (phase() === 'pre') noteFixed = '备注：uin=235960 的 last_login 字段被写保护，SQL 执行 DELETE/UPDATE 均返回 0 行受影响。';
     var note = fixed()
-      ? '备注：uin=235960 已于归档中标记为注销并归并清理（回执 ARC-2026-0060），所有记录不再显示异常时间戳。'
+      ? noteFixed
       : (read()
         ? '备注：uin=235960 的 outbox 已由值班机务员本人确认收件（2000-01-01 00:01:00），状态更新为离线（值班结束）。'
         : '备注：uin=235960 的 last_login 字段被写保护，SQL 执行 DELETE/UPDATE 均返回 0 行受影响。');
@@ -56,9 +62,15 @@
   routes['/data/linwu.mdb/queue.asp'] = function () {
     var q1, q3, note;
     if (fixed()) {
-      q1 = '<td style="color:#66ff99">已归档清理（0 条）</td>';
-      q3 = '<td>2000-01-01 00:00:00</td><td style="color:#66ff99">已归档</td>';
-      note = '<p class="dim">说明：归档完成后队列为空（0 条）。P-1213 寻呼送达记录保留；Q-2000-0001 与 60 条异常时间戳已合并清理。</p>';
+      if (readFirst()) {
+        q1 = '<td style="color:#66ff99">已确认收件（已读）2000-01-01 00:01:00 —— 值班机务员本人放行；归档后回执保留</td>';
+        q3 = '<td>2000-01-01 00:00:00</td><td style="color:#66ff99">已归档</td>';
+        note = '<p class="dim">说明：归档已完成，队列为空（0 条）。Q-2000-0001 已于 2000-01-01 00:01:00 由值班机务员本人确认收件，已读回执记录保留；P-1213 寻呼送达记录保留。</p>';
+      } else {
+        q1 = '<td style="color:#66ff99">已归档清理（0 条）</td>';
+        q3 = '<td>2000-01-01 00:00:00</td><td style="color:#66ff99">已归档</td>';
+        note = '<p class="dim">说明：归档完成后队列为空（0 条）。P-1213 寻呼送达记录保留；Q-2000-0001 与 60 条异常时间戳已合并清理。</p>';
+      }
     } else if (read()) {
       q1 = '<td style="color:#66ff99">已确认收件（已读）2000-01-01 00:01:00 —— 值班机务员本人放行</td>';
       q3 = '<td>1999-12-31 23:59:60</td><td style="color:#66ff99">已核对（值班结束）</td>';
@@ -84,6 +96,7 @@
     for (var y = 2000; y <= 2024; y++) years.push(y);
     var rows, replay, note, slotLabel;
     if (fixed()) {
+      var firstFixed = readFirst();
       rows =
         '<tr><td>1999-12-31 19:00:00</td><td>接班，检查主机、备用机、备份软盘</td><td>某机务员（235960）</td></tr>' +
         '<tr><td>1999-12-31 23:50:12</td><td>OICQ 会话 102458 下线</td><td>—</td></tr>' +
@@ -91,9 +104,9 @@
         '<tr><td>1999-12-31 23:59:00</td><td>冷备切换开始（电话计费 → 寻呼网关 → 互联网节点）</td><td>系统 / 某机务员</td></tr>' +
         '<tr><td>1999-12-31 23:59:30</td><td>寻呼 1213 与 OICQ Q-2000-0001 入待发队列</td><td>系统</td></tr>' +
         '<tr><td>1999-12-31 23:59:58</td><td>值班账户 235960 登录（值班机务员）</td><td>某机务员</td></tr>' +
-        '<tr style="background:#0a2a14"><td>2000-01-01 00:00:00</td><td>60 条异常时间戳已合并归档；待发队列 Q-2000-0001 已清理（0 条）</td><td>系统 / 某机务员</td></tr>' +
+        '<tr style="background:#0a2a14"><td>2000-01-01 00:00:00</td><td>60 条异常时间戳已合并归档' + (firstFixed ? '' : '；待发队列 Q-2000-0001 已清理（0 条）') + '</td><td>系统 / 某机务员</td></tr>' +
         '<tr><td>2000-01-01 00:00:30</td><td>回切主系统；168 授时台恢复授时（跳过异常秒）</td><td>王海 / 徐国华</td></tr>' +
-        '<tr><td>2000-01-01 00:01:00</td><td>寻呼 1213 重试送达，BP 机签收（寻呼台侧记录）；OICQ Q-2000-0001 已随归档清理</td><td>系统</td></tr>' +
+        '<tr><td>2000-01-01 00:01:00</td><td>寻呼 1213 重试送达，BP 机签收（寻呼台侧记录）；' + (firstFixed ? 'OICQ Q-2000-0001 已由值班机务员本人确认收件（已读回执发往 102458）' : 'OICQ Q-2000-0001 已随归档清理') + '</td><td>系统</td></tr>' +
         '<tr><td>2000-01-01 00:01:00</td><td>茶座存档：零点留下一句“我下班了，别回我”，未回应 102458</td><td>某机务员</td></tr>' +
         '<tr><td>2000-01-01 00:02:00</td><td>提前签退（班次 19:00—次日 02:00；签字：某机务员）</td><td>某机务员</td></tr>' +
         '<tr><td>2000-01-01 00:06:00</td><td>值班账户 235960 已注销（归档 ARC-2026-0060）</td><td>系统</td></tr>' +
@@ -102,7 +115,9 @@
         '<table><tr><th>年度</th><th>记录</th></tr>' +
         '<tr><td>2000—2025</td><td>自动重放记录已随归档清除。</td></tr>' +
         '<tr><td>2026</td><td>归档完成（ARC-2026-0060），不再重放。</td></tr></table>';
-      note = '注：交接班规定第三条——值班机务员离岗前须确认待发队列全部确认收件或登记遗留原因。归档已将该队列清理为 0 条，值班记录已归并。';
+      note = firstFixed
+        ? '注：交接班规定第三条——Q-2000-0001 已于 2000-01-01 00:01:00 由值班机务员本人确认收件，归档后 00:01 的收件记录与已读回执保留；235960 已注销，值班结束。'
+        : '注：交接班规定第三条——值班机务员离岗前须确认待发队列全部确认收件或登记遗留原因。归档已将该队列清理为 0 条，值班记录已归并。';
       slotLabel = '查看 60 号缓冲槽（已归档）';
     } else if (read()) {
       rows =
@@ -197,13 +212,15 @@
     }
     if (Q.confirm === '1' && ph !== 'fixed') {
       var readNote = ph === 'read'
-        ? '<div style="border:1px solid #6a5a22;background:#2a2410;padding:8px 10px;margin:10px 0;color:#ffcc66"><b>注意：</b>Q-2000-0001 已由您放行（已读回执已发出）。继续归档将注销 235960 并清空记录，已读回执记录仍会保留。</div>'
+        ? '<div style="border:1px solid #6a5a22;background:#2a2410;padding:8px 10px;margin:10px 0;color:#ffcc66"><b>注意：</b>Q-2000-0001 已由您放行（已读回执已发出）。继续归档只注销 235960 并归并异常记录，不会改写 2000-01-01 00:01:00 的收件记录与已读回执。</div>'
         : '';
+      var queueAction = ph === 'read'
+        ? '<li>保留 2000-01-01 00:01:00 的收件记录与已读回执；</li>'
+        : '<li>清空待发队列 Q-2000-0001（小鱼 102458 → 零点 235960，23:59:30）；</li>';
       return R.sys('确认归档 · 需要二次确认', '<h1>确认归档？</h1>' + readNote +
         '<p style="color:#ffcc66">系统检测到 60 条时间为 1999-12-31 23:59:60 的记录，来自值班机务员何冬（235960）与寻呼网关、OICQ 待发队列。归档将：</p>' +
         '<ul><li>把 60 条异常时间戳合并为标准时间 2000-01-01 00:00:00；</li>' +
-        '<li>将 235960 标记为“该用户已注销”；</li>' +
-        '<li>清空待发队列 Q-2000-0001（小鱼 102458 → 零点 235960，23:59:30）；</li>' +
+        '<li>将 235960 标记为“该用户已注销”；</li>' + queueAction +
         '<li>将《临雾千禧怪谈》由十则归并为九则。</li></ul>' +
         '<p style="color:#ff6666">此操作不可撤销。归档后镜像记录页中不会再保留“23:59:60”（本回执与修复日志除外）。</p>' +
         '<p><a class="btn" href="' + L('/system/archive.asp?do=1') + '" style="background:#053;color:#9f9;border-color:#0a5 #030 #030 #0a5">确认归档</a>　' +
@@ -211,8 +228,9 @@
         '<!-- 别点确认归档。——S -->');
     }
     if (ph === 'fixed') {
+      var doneLine = readFirst() ? '待发队列 0 条（先放行后归档，已读回执保留）' : '待发队列 0 条';
       return R.sys('归档完成', '<h1 style="color:#66ff99">归档完成 · 回执 ARC-2026-0060</h1>' +
-        '<div style="border:1px solid #3a3;background:#0a2a14;padding:10px;margin:10px 0">异常记录 60 条已合并；235960 状态：该用户已注销；待发队列 0 条；怪谈十则 → 九则。<br>值班表 · 值班机务员：何冬 → 某机务员。</div>' +
+        '<div style="border:1px solid #3a3;background:#0a2a14;padding:10px;margin:10px 0">异常记录 60 条已合并；235960 状态：该用户已注销；' + doneLine + '；怪谈十则 → 九则。<br>值班表 · 值班机务员：何冬 → 某机务员。</div>' +
         '<p><a class="btn" href="' + L('/receipts/arc-2026-0060/') + '">查看归档回执 &gt;&gt;</a></p>' +
         '<p>' + sysLink('/', '返回 2026 数字馆') + '　' + sysLink('/system/duty_log.asp', '值班日志（已归档）') + '</p>');
     }
@@ -239,7 +257,9 @@
   routes['/system/duty.asp'] = function () {
     var name = fixed() ? '某机务员（235960）' : '何冬（235960）';
     var note = fixed()
-      ? '系统附注：归档已完成（ARC-2026-0060）。待发队列 0 条，值班账户 235960 已注销；自动重放已停止。'
+      ? (readFirst()
+        ? '系统附注：归档已完成（ARC-2026-0060）。待发队列 0 条，值班账户 235960 已注销；2000-01-01 00:01:00 的收件记录与已读回执保留，自动重放已停止。'
+        : '系统附注：归档已完成（ARC-2026-0060）。待发队列 0 条，值班账户 235960 已注销；自动重放已停止。')
       : (read()
         ? '系统附注：值班机务员已于 2000-01-01 00:01:00 本人确认收件待发队列 Q-2000-0001，235960 离线（值班结束）。原“未完成交班”记录已更正，自动重放已停止。'
         : '系统附注：1999-12-31 值班机务员交班时待发队列未清，按交接班规定第三条记为“未完成交班”。该记录每年 12-31 23:59 自动重放，直到队列被处理。');

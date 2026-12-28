@@ -442,6 +442,7 @@
   }
   function goalInfo(st) {
     st = st || {};
+    if (st.result === 'fixed' || st.ending === 'fixed') return { text: '本班（T-0060）已归档；归档时间 2000-01-01 00:06；下一班 T-0061 待开放', href: '/receipts/arc-2026-0060/', cta: '查看归档回执' };
     var f = st.flags || {}, vis = st.visited || [], done = doneCount(f), seenMirror = false;
     for (var i = 0; i < vis.length; i++) {
       if (vis[i].indexOf('/www/') === 0 || vis[i].indexOf('/y2k/') === 0 || vis[i].indexOf('/qicq/') === 0 || vis[i].indexOf('/pager/') === 0 || vis[i].indexOf('/zl/') === 0) { seenMirror = true; break; }
@@ -486,12 +487,32 @@
     return n;
   }
   function setText(sel, txt) { var el = document.querySelector(sel); if (el) el.textContent = txt; }
+  function showStateBlocks(selector, attr, active) {
+    var els = document.querySelectorAll(selector);
+    for (var i = 0; i < els.length; i++) {
+      var on = els[i].getAttribute(attr) === active;
+      els[i].hidden = !on;
+      els[i].style.display = on ? '' : 'none';
+    }
+  }
   function hydrateModern() {
     var page = document.querySelector('[data-modern-page]');
     if (!page) return;
     var kind = page.getAttribute('data-modern-page');
+    var phase = LW.phase(), fixedPhase = phase === 'fixed';
+    if (kind === 'arcreceipt') {
+      var arcState = fixedPhase ? (LW.wasRead() ? 'fixed-read' : 'fixed-direct') : (phase === 'read' ? 'read' : 'pre');
+      showStateBlocks('[data-arc-state]', 'data-arc-state', arcState);
+      return;
+    }
+    if (kind === 'qreceipt') {
+      var qState = (phase === 'read' || (fixedPhase && LW.wasRead())) ? 'valid' : (fixedPhase ? 'direct' : 'pending');
+      showStateBlocks('[data-q-state]', 'data-q-state', qState);
+      return;
+    }
     var st = LW.get(), f = st.flags || {}, done = doneCount(f), labels = seenLabels(st);
     var gi = goalInfo(st);
+    setText('[data-goal-label]', fixedPhase ? '本班状态：' : '本班下一步：');
     var gt = document.querySelector('[data-goal-text]');
     if (gt) gt.textContent = gi.text;
     var gl = document.querySelector('[data-goal-link]');
@@ -501,12 +522,12 @@
       var unread = mailUnread(st);
       var reviewState = done < 3 ? ('未开放（关键记录 ' + done + ' / 3）') : (f.review_ok ? '已签收' : '待提交');
       setText('[data-wo-nick]', st.nick ? st.nick : '尚未登记');
-      setText('[data-wo-status]', done === 3 ? '已核对' : '待校对');
+      setText('[data-wo-status]', fixedPhase ? '已归档' : (done === 3 ? '已核对' : '待校对'));
       setText('[data-wo-metric-done]', done + ' / 3');
       setText('[data-wo-metric-labels]', String(labels.length));
       setText('[data-wo-metric-unread]', unread + ' 封');
       setText('[data-wo-metric-review]', reviewState);
-      setText('[data-wo-row-t0060-status]', done === 3 ? '三项已核对' : '待核对 ' + (3 - done) + ' 项');
+      setText('[data-wo-row-t0060-status]', fixedPhase ? ('已归档（已核对 ' + done + ' / 3）') : (done === 3 ? '三项已核对' : '待核对 ' + (3 - done) + ' 项'));
       setText('[data-wo-row-evidence-status]', done === 3 ? '三项客观记录已归档' : '已写入 ' + done + ' / 3 条');
       setText('[data-wo-row-review-status]', reviewState);
       setText('[data-wo-row-mail-status]', unread ? '有 ' + unread + ' 封新通知' : '没有未读通知');
@@ -524,9 +545,10 @@
     }
 
     if (kind === 't0060') {
-      setText('[data-wo-status-tag]', '状态：' + (done === 3 ? '已核对' : '待校对'));
+      setText('[data-wo-status-tag]', '状态：' + (fixedPhase ? '已归档' : (done === 3 ? '已核对' : '待校对')));
       setText('[data-wo-nick]', st.nick || '无名校对员');
       setText('[data-wo-checklist-title]', '本班待校清单（' + done + ' / 3）');
+      setText('[data-wo-fixed-summary]', '已核对 ' + done + ' / 3，余项随归档关闭。');
       var keys = { time: 'chk_time', name: 'chk_name', msg: 'chk_msg' };
       Object.keys(keys).forEach(function (k) {
         var row = document.querySelector('[data-chk-row="' + k + '"]');
@@ -536,6 +558,9 @@
         if (f[keys[k]]) {
           if (stateEl) stateEl.innerHTML = '<span class="verify-ok">✓ 已核对</span>';
           if (actionEl) actionEl.innerHTML = '<span class="msmall">已归档</span>';
+        } else if (fixedPhase) {
+          if (stateEl) stateEl.innerHTML = '<span class="msmall">未核对（已归档关闭）</span>';
+          if (actionEl) actionEl.innerHTML = '<span class="msmall">—</span>';
         } else {
           if (stateEl) stateEl.innerHTML = '<span class="msmall">待核对</span>';
           if (actionEl) actionEl.innerHTML = '<a href="' + rootLink('/workorder/check/' + k + '/') + '">去核对</a>';
