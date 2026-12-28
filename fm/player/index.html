@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>临雾音乐广播 · 在线回放机（试听频道）</title>
+<meta name="description" content="/fm/player/ - 临雾本地网站 1999 年 12 月快照">
+<meta name="keywords" content="临雾,临雾信息港,1999,千年虫,OICQ,寻呼台,临雾二中">
+<meta name="generator" content="Microsoft FrontPage 4.0">
+<meta name="author" content="临雾市电信局信息中心">
+<link rel="icon" type="image/png" href="../../assets/ui/favicons/favicon_fm.png">
+<link rel="shortcut icon" type="image/x-icon" href="../../favicon.ico">
+<link rel="stylesheet" href="../../assets/era.css">
+</head>
+<body class="era ">
+<div class="wrap"><div class="topbar"><span>1999年12月31日 星期五 农历己卯年十一月廿四</span><span>临雾 晴 -3℃/4℃</span><span>距2000年还有 <b class="red">00天00时02分</b></span><span class="right" style="float:right">本站已运行 365 天</span></div>
+<div class="masthead" style="border-bottom-color:#6a1b9a">
+  <div class="logo" style="color:#6a1b9a;font-size:22px">临雾音乐广播<small>FM 99.9 · 音乐不打烊</small></div>
+  <div class="mast-right">临雾 <span class="counter" data-counter>05960</span></div>
+  <div style="clear:both"></div>
+</div>
+<div class="path"><a href="../../fm/" style="color:#6a1b9a;text-decoration:underline;margin-right:6px">首页</a><a href="../../fm/player/" style="color:#6a1b9a;text-decoration:underline;margin-right:6px">在线听歌</a><a href="../../fm/program/" style="color:#6a1b9a;text-decoration:underline;margin-right:6px">节目表</a><a href="../../fm/dj/xunuo/" style="color:#6a1b9a;text-decoration:underline;margin-right:6px">DJ许愿</a><a href="../../fm/hotline/" style="color:#6a1b9a;text-decoration:underline;margin-right:6px">点歌热线</a><a href="../../fm/order/19991231.asp" style="color:#6a1b9a;text-decoration:underline;margin-right:6px">跨夜点歌单</a></div><div class="inner"><div class="pagebody" style="background:#faf3ff">
+<h1 class="eh">临雾音乐广播 · 在线回放机（试听频道）</h1>
+<p>本页是临雾音乐广播资料室在跨年夜开放的<b>在线试听回放</b>：把今晚节目里播过的几首曲子做成了数字试听带，点 <b>▶ 播放</b> 或直接点歌名就能听（纯音乐，没有人声）。</p>
+<div class="fmplayer" id="fmPlayer">
+  <div class="fp-title"><span>临雾音乐广播 在线回放机 v1.0</span><span>FM 99.9 · 试听频道</span></div>
+  <div class="fp-body">
+    <div class="fp-cover" id="fpCover">FM 99.9<br>试听回放</div>
+    <div class="fp-main">
+      <div class="fp-lcd">
+        <div class="fp-now" id="fpNow">♪ 请选择曲目</div>
+        <div class="fp-sub" id="fpSub">临雾音乐广播 · 1999-12-31 夜间节目试听带</div>
+        <div class="fp-bar"><span id="fpCur">00:00</span><input id="fpSeek" type="range" min="0" max="100" step="0.1" value="0" aria-label="播放进度"><span id="fpDur">--:--</span></div>
+      </div>
+      <div class="fp-ctrl">
+        <button type="button" class="fp-btn" id="fpPrev" title="上一首">⏮ 上一首</button>
+        <button type="button" class="fp-btn main" id="fpPlay" title="播放 / 暂停">▶ 播放</button>
+        <button type="button" class="fp-btn" id="fpNext" title="下一首">下一首 ⏭</button>
+        <span class="fp-vol"><span>音量</span><input id="fpVol" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="音量"></span>
+      </div>
+      <div class="fp-sub" id="fpState" style="margin-top:6px">状态：已停止。点击“播放”开始试听。</div>
+    </div>
+  </div>
+  <ul class="fp-list" id="fpList">
+    <li class="fp-track" tabindex="0" data-src="../audio/01_linwu_snow.mp3" data-title="《临雾的雪》" data-sub="钢琴与弦乐 · 冬日小城 · 点歌台常播曲目" data-len="01:00"><span class="no">01</span><span class="info"><span class="nm">《临雾的雪》</span><span class="ds">钢琴与弦乐 · 冬日小城 · 点歌台常播曲目</span></span><span class="du">01:00</span><span class="eq"></span></li>
+    <li class="fp-track" tabindex="0" data-src="../audio/02_midnight_request.mp3" data-title="《午夜点歌台》" data-sub="电钢琴与萨克斯 · 深夜慢板 · 节目版头曲" data-len="00:59"><span class="no">02</span><span class="info"><span class="nm">《午夜点歌台》</span><span class="ds">电钢琴与萨克斯 · 深夜慢板 · 节目版头曲</span></span><span class="du">00:59</span><span class="eq"></span></li>
+    <li class="fp-track" tabindex="0" data-src="../audio/03_wait_for_zero.mp3" data-title="《等到零点》" data-sub="合成器与轻快鼓点 · 跨年倒数背景曲" data-len="01:01"><span class="no">03</span><span class="info"><span class="nm">《等到零点》</span><span class="ds">合成器与轻快鼓点 · 跨年倒数背景曲</span></span><span class="du">01:01</span><span class="eq"></span></li>
+    <li class="fp-track" tabindex="0" data-src="../audio/04_song_for_xiaoyu.mp3" data-title="《送小鱼》" data-sub="八音盒与钢琴 · 资料室标注“未署名试听带，1999.12.31 00:01 收录”" data-len="00:50"><span class="no">04</span><span class="info"><span class="nm">《送小鱼》</span><span class="ds">八音盒与钢琴 · 资料室标注“未署名试听带，1999.12.31 00:01 收录”</span></span><span class="du">00:50</span><span class="eq"></span></li>
+  </ul>
+  <div class="fp-foot">曲目来源：临雾音乐广播资料室试听带 · 纯音乐，仅供在线试听 · 如暂时听不到，请检查设备音量或稍候重试</div>
+</div>
+<audio id="fmAudio" preload="metadata"></audio>
+<div class="notice">节目表与今晚的完整点歌单：<a href="../../fm/program/">节目表</a> ｜ <a href="../../fm/order/19991231.asp">1999-12-31 点歌单</a> ｜ <a href="../../fm/order/20000101.asp">2000-01-01 点歌单</a> ｜ <a href="../../fm/hotline/">点歌热线</a></div>
+<p class="small"><a href="../../fm/">返回音乐广播首页</a></p>
+</div>
+<script>
+(function(){
+  var tracks = [].slice.call(document.querySelectorAll('.fp-track'));
+  var audio = document.getElementById('fmAudio');
+  var nowEl = document.getElementById('fpNow'), subEl = document.getElementById('fpSub'), curEl = document.getElementById('fpCur'), durEl = document.getElementById('fpDur');
+  var seek = document.getElementById('fpSeek'), playBtn = document.getElementById('fpPlay'), prevBtn = document.getElementById('fpPrev'), nextBtn = document.getElementById('fpNext'), vol = document.getElementById('fpVol'), stateEl = document.getElementById('fpState');
+  var idx = 0, loaded = false, dragging = false;
+  function fmt(s){ if(!isFinite(s)||s<0) return '--:--'; s = Math.floor(s); var m = Math.floor(s/60), r = s%60; return (m<10?'0':'') + m + ':' + (r<10?'0':'') + r; }
+  function setState(t){ stateEl.textContent = '状态：' + t; }
+  function select(i, autoplay){
+    idx = (i + tracks.length) % tracks.length;
+    var el = tracks[idx];
+    audio.src = el.getAttribute('data-src');
+    nowEl.textContent = '♪ ' + el.getAttribute('data-title');
+    subEl.textContent = el.getAttribute('data-sub');
+    durEl.textContent = el.getAttribute('data-len');
+    curEl.textContent = '00:00'; seek.value = 0;
+    tracks.forEach(function(t, k){ t.classList.toggle('on', k === idx); });
+    loaded = true;
+    if (autoplay) { var pr = audio.play(); if (pr && pr.catch) pr.catch(function(){ setState('已暂停（请再点一次播放键）'); }); }
+  }
+  function toggle(){
+    if (!loaded) { select(0, true); return; }
+    if (audio.paused) { var pr = audio.play(); if (pr && pr.catch) pr.catch(function(){ setState('已暂停（请再点一次播放键）'); }); }
+    else audio.pause();
+  }
+  playBtn.addEventListener('click', toggle);
+  prevBtn.addEventListener('click', function(){ select(idx - 1, true); });
+  nextBtn.addEventListener('click', function(){ select(idx + 1, true); });
+  tracks.forEach(function(t, k){
+    t.addEventListener('click', function(){ if (k === idx && loaded) toggle(); else select(k, true); });
+    t.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.click(); } });
+  });
+  audio.addEventListener('play', function(){ playBtn.textContent = '⏸ 暂停'; setState('正在播放 · 第 ' + (idx + 1) + ' 首 / 共 ' + tracks.length + ' 首'); if (idx === 3 && window.LW && window.LW.mark) window.LW.mark('listen_song'); });
+  audio.addEventListener('pause', function(){ playBtn.textContent = '▶ 播放'; if (!audio.ended) setState('已暂停'); });
+  audio.addEventListener('ended', function(){ select(idx + 1, true); });
+  audio.addEventListener('loadedmetadata', function(){ if (isFinite(audio.duration)) durEl.textContent = fmt(audio.duration); });
+  audio.addEventListener('timeupdate', function(){
+    curEl.textContent = fmt(audio.currentTime);
+    if (!dragging && audio.duration && isFinite(audio.duration)) seek.value = (audio.currentTime / audio.duration) * 100;
+  });
+  audio.addEventListener('error', function(){ if (loaded) setState('音频暂时无法播放'); });
+  seek.addEventListener('input', function(){ dragging = true; if (audio.duration && isFinite(audio.duration)) { curEl.textContent = fmt(audio.duration * seek.value / 100); } });
+  seek.addEventListener('change', function(){ if (audio.duration && isFinite(audio.duration)) audio.currentTime = audio.duration * seek.value / 100; dragging = false; });
+  vol.addEventListener('input', function(){ audio.volume = parseFloat(vol.value); });
+  audio.volume = parseFloat(vol.value);
+  select(0, false);
+})();
+</script></div><div class="footer">临雾音乐广播 FM 99.9 · 临雾市广播电视局 主办 · 热线 1681234<br>©1999-2000</div></div>
+<script src="../../assets/game.js"></script>
+</body>
+</html>

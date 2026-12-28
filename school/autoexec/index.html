@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>微机室开机流程与 AUTOEXEC.BAT</title>
+<meta name="description" content="/school/autoexec/ - 临雾本地网站 1999 年 12 月快照">
+<meta name="keywords" content="临雾,临雾信息港,1999,千年虫,OICQ,寻呼台,临雾二中">
+<meta name="generator" content="Microsoft FrontPage 4.0">
+<meta name="author" content="临雾市电信局信息中心">
+<link rel="icon" type="image/png" href="../../assets/ui/favicons/favicon_school.png">
+<link rel="shortcut icon" type="image/x-icon" href="../../favicon.ico">
+<link rel="stylesheet" href="../../assets/era.css">
+</head>
+<body class="era ">
+<div class="wrap"><div class="topbar"><span>1999年12月31日 星期五 农历己卯年十一月廿四</span><span>临雾 晴 -3℃/4℃</span><span>距2000年还有 <b class="red">00天00时02分</b></span><span class="right" style="float:right">本站已运行 365 天</span></div>
+<div class="masthead" style="border-bottom-color:#a52a2a">
+  <div class="logo" style="color:#a52a2a;font-size:22px">临雾二中校园网<small>LINWU NO.2 MIDDLE SCHOOL · school.linwu.net.cn</small></div>
+  <div class="mast-right">临雾 <span class="counter" data-counter>05960</span></div>
+  <div style="clear:both"></div>
+</div>
+<div class="path"><a href="../../school/" style="color:#a52a2a;text-decoration:underline;margin-right:6px">校园网首页</a><a href="../../school/about/" style="color:#a52a2a;text-decoration:underline;margin-right:6px">学校简介</a><a href="../../school/news/19991228/" style="color:#a52a2a;text-decoration:underline;margin-right:6px">校园网开通</a><a href="../../school/class/984/" style="color:#a52a2a;text-decoration:underline;margin-right:6px">高二(4)班</a><a href="../../school/class/984/tongxuelu/" style="color:#a52a2a;text-decoration:underline;margin-right:6px">同学录</a><a href="../../school/class/984/guestbook/" style="color:#a52a2a;text-decoration:underline;margin-right:6px">班级留言本</a><a href="../../school/teacher/luo/" style="color:#a52a2a;text-decoration:underline;margin-right:6px">罗老师主页</a><a href="../../school/autoexec/" style="color:#a52a2a;text-decoration:underline;margin-right:6px">微机室开机流程</a><a href="../../school/bbs/index.asp" style="color:#a52a2a;text-decoration:underline;margin-right:6px">校园BBS</a></div><div class="inner"><div class="pagebody">
+<h1 class="eh">微机室开机流程（贴在门后）</h1>
+<ol>
+<li>先开显示器，再开主机。</li>
+<li>看到 “Starting Windows 98” 时按 F8，选择“Command prompt only”。</li>
+<li>系统会自动执行 C:AUTOEXEC.BAT，自动拨号并映射网络盘。看到 <span class="red">“Dialing 169 …… Connected”</span> 后，输入 WIN 回车。</li>
+<li>下课请按正常关机，不要直接拍电源。软盘忘记取出的同学，后果自负。</li>
+</ol>
+<h2 class="eh">C:AUTOEXEC.BAT 全文</h2>
+<pre style="background:#000;color:#c0c0c0;padding:10px;font-family:'Courier New',monospace;font-size:12px;line-height:1.6">@ECHO OFF
+PROMPT $P$G
+PATH C:DOS;C:WINDOWS;C:UCDOS;C:NET
+LH C:DOSHIMEM.SYS
+LH C:DOSEMM386.EXE NOEMS
+LH C:DOSSMARTDRV.EXE /X
+SET TEMP=C:TEMP
+SET BLASTER=A220 I5 D1 T4
+ECHO 临雾二中微机室 1999
+CALL C:NETDIAL.BAT 169 235960
+C:</pre>
+<div class="notice"><b>关于 DIAL.BAT 后面的两个数字：</b><br>第一个 <b>169</b> 是临雾电信的拨号上网号码；第二个 <b>235960</b> 是值班机代理账号——微机室在校外或晚上回传资料时，会先拨到电信局机房的值班机，再由值班机转发。这个号码是电信局那位师傅留下的，<b>不要改，也不要拨着玩。</b>　—— 罗建国</div>
+<p style="margin:10px 0"><a href="../../netbar/dialup.asp"><b>▶ 在网吧 01 号机试拨一次 C:NETDIAL.BAT（169 235960）</b></a> <span class="small">（请勿在微机室用真实电话线拨）</span></p>
+<p class="small"><a href="../../school/">返回校园网首页</a></p>
+</div></div><div class="footer">临雾市第二中学 校园网 · 地址：临雾市文化路 17 号 · 电话：1682020<br>网站维护：微机室 罗建国 · 服务器托管于临雾市电信局机房</div></div>
+<script src="../../assets/game.js"></script>
+</body>
+</html>

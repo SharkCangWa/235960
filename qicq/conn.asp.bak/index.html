@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>conn.asp.bak - 临雾 OICQ 节点</title>
+<meta name="description" content="/qicq/conn.asp.bak/ - 临雾本地网站 1999 年 12 月快照">
+<meta name="keywords" content="临雾,临雾信息港,1999,千年虫,OICQ,寻呼台,临雾二中">
+<meta name="generator" content="Microsoft FrontPage 4.0">
+<meta name="author" content="临雾市电信局信息中心">
+<link rel="icon" type="image/png" href="../../assets/ui/favicons/favicon_oicq.png">
+<link rel="shortcut icon" type="image/x-icon" href="../../favicon.ico">
+<link rel="stylesheet" href="../../assets/era.css">
+</head>
+<body class="era ">
+<div class="wrap"><div class="topbar"><span>1999年12月31日 星期五 农历己卯年十一月廿四</span><span>临雾 晴 -3℃/4℃</span><span>距2000年还有 <b class="red">00天00时02分</b></span><span class="right" style="float:right">本站已运行 365 天</span></div>
+<div class="masthead" style="border-bottom-color:#1e4f8f">
+  <div class="logo" style="color:#1e4f8f;font-size:22px">临雾 OICQ 节点<small>QICQ.LINWU.NET.CN · 备份文件</small></div>
+  <div class="mast-right">临雾 <span class="counter" data-counter>05960</span></div>
+  <div style="clear:both"></div>
+</div>
+<div class="path"><a href="../../qicq/" style="color:#1e4f8f;text-decoration:underline;margin-right:6px">OICQ 首页</a><a href="../../webmaster/" style="color:#1e4f8f;text-decoration:underline;margin-right:6px">站点管理</a></div><div class="inner"><div class="pagebody">
+<h1 class="eh">conn.asp.bak · 数据库连接（旧版备份）</h1>
+<div class="notice">本文件为 2000-01-01 00:05 自动备份的旧版连接脚本。2000 年 3 月 OICQ 临雾节点下线后停止使用。</div>
+<pre style="background:#f4f1e8;border:1px solid #b8ad94;padding:10px 12px;font-family:'Courier New',monospace;font-size:12px;line-height:1.75;overflow-x:auto">&lt;%
+' 临雾 OICQ 节点 · 数据库连接（旧版）
+' 最后修改：1999-12-31 23:59:30
+Dim Conn, ConnStr
+ConnStr = "Provider=Microsoft.Jet.OLEDB.4.0;Data Source=" &amp; Server.MapPath("/qicq/db/linwu_oicq.mdb") &amp; ";Jet OLEDB:Database Password=linwu_oicq_1999;"
+Set Conn = Server.CreateObject("ADODB.Connection")
+Conn.Open ConnStr
+' DEBUG = 1  ' 错误信息直接输出到页面（仅内网）
+%&gt;</pre>
+<table class="tbl">
+<tr><th>连接状态</th><td>数据库已离线（只读镜像）</td></tr>
+<tr><th>数据源</th><td>/qicq/db/linwu_oicq.mdb</td></tr>
+<tr><th>最后备份</th><td>2000-01-01 00:05:12</td></tr>
+</table>
+<p class="small"><a href="../../webmaster/">返回目录</a> ｜ <a href="../../qicq/">OICQ 首页</a></p>
+</div></div><div class="footer">临雾市电信局信息中心 · OICQ 临雾节点<br>©1999-2000</div></div>
+<script src="../../assets/game.js"></script>
+</body>
+</html>
