@@ -359,6 +359,272 @@
     for (var k = 0; k < links.length; k++) links[k].textContent = '（' + unread + '）';
   }
 
+  function escHtml(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function rootLink(p) {
+    return assetBase() + String(p == null ? '/' : p).replace(/^\/+/, '');
+  }
+  function doneCount(f) {
+    f = f || {};
+    return (f.chk_time ? 1 : 0) + (f.chk_name ? 1 : 0) + (f.chk_msg ? 1 : 0);
+  }
+  function checklistNotes(st) {
+    st = st || {};
+    var f = st.flags || {}, done = doneCount(f), notes = [];
+    if (f.findpwd) notes.push('23:59:41　密保答案核对无误（1213）。——系统自动');
+    if (f.pager_view) notes.push('23:59:47　寻呼留言 1213 与待发队列内容一致。');
+    if (f.dial) notes.push('23:59:49　169 拨号日志：远程主机时间 23:59:60。');
+    if (f.listen_song) notes.push('23:59:52　试听带《送小鱼》已回放。带尾有 0.3 秒空白，不是损坏。');
+    if (f.addfriend) notes.push('23:59:55　好友验证通过：值班机房 6 楼。');
+    if (done === 3) notes.push('（系统批注 S）第 60 条不用核。60 号槽位不在工单里，在 /system 的 1999/1231 下面。时间会自己走到你那一格。');
+    return notes;
+  }
+  function goalInfo(st) {
+    st = st || {};
+    var f = st.flags || {}, vis = st.visited || [], done = doneCount(f), seenMirror = false;
+    for (var i = 0; i < vis.length; i++) {
+      if (vis[i].indexOf('/www/') === 0 || vis[i].indexOf('/y2k/') === 0 || vis[i].indexOf('/qicq/') === 0 || vis[i].indexOf('/pager/') === 0 || vis[i].indexOf('/zl/') === 0) { seenMirror = true; break; }
+    }
+    if (!st.nick) return { text: '先完成夜班登记', href: '/join/', cta: '前往志愿者入口' };
+    if (!seenMirror) return { text: '打开 1999 年镜像入口', href: '/www/', cta: '打开镜像入口' };
+    if (done < 3) return { text: '回工单 T-0060 核对本班记录（已核对 ' + done + ' / 3）', href: '/workorder/t-0060/', cta: '返回工单' };
+    if (!f.review_ok) return { text: '查看工单系统批注，整理校对卷宗', href: '/workorder/t-0060/', cta: '查看工单' };
+    return { text: '复核已签收；按个人判断处理镜像异常', href: '/workorder/t-0060/', cta: '返回工单' };
+  }
+  function seenLabels(st) {
+    var vis = (st && st.visited) || [];
+    var map = [
+      ['/www/', '临雾信息港首页'],
+      ['/y2k/', '千年虫应急专题'],
+      ['/zl/wx/zl-0060/', '钟楼维修单 ZL-0060'],
+      ['/qicq/cgi-bin/user_info', 'OICQ 公开资料卡'],
+      ['/qicq/u/235960/', '值班账户 235960 主页'],
+      ['/home/zhidian/', '零点的工作间'],
+      ['/pager/memory/', '126 寻呼台留言收藏馆'],
+      ['/pager/query.asp', '寻呼留言查询结果'],
+      ['/school/class/984/tongxuelu/', '临雾二中同学录'],
+      ['/archive/press/20030916/', '馆藏剪报 2003-09-16'],
+      ['/archive/press/20030917/', '馆藏剪报 2003-09-17'],
+      ['/treasure/t-0060/', '藏品 T-0060 详情'],
+      ['/survey/notice9909/', '测绘队公告原件']
+    ];
+    var out = [], used = {};
+    function has(part) { for (var i = 0; i < vis.length; i++) if (vis[i].indexOf(part) !== -1) return true; return false; }
+    map.forEach(function (x) { if (!used[x[1]] && has(x[0])) { used[x[1]] = true; out.push(x[1]); } });
+    return out;
+  }
+  function mailUnread(st) { var f = (st && st.flags) || {}; return f.mail_read ? 0 : 1; }
+  function setText(sel, txt) { var el = document.querySelector(sel); if (el) el.textContent = txt; }
+  function hydrateModern() {
+    var page = document.querySelector('[data-modern-page]');
+    if (!page) return;
+    var kind = page.getAttribute('data-modern-page');
+    var st = LW.get(), f = st.flags || {}, done = doneCount(f), labels = seenLabels(st);
+    var gi = goalInfo(st);
+    var gt = document.querySelector('[data-goal-text]');
+    if (gt) gt.textContent = gi.text;
+    var gl = document.querySelector('[data-goal-link]');
+    if (gl) { gl.textContent = gi.cta; gl.setAttribute('href', rootLink(gi.href)); }
+
+    if (kind === 'workorder') {
+      var unread = mailUnread(st);
+      var reviewState = done < 3 ? ('未开放（关键记录 ' + done + ' / 3）') : (f.review_ok ? '已签收' : '待提交');
+      setText('[data-wo-nick]', st.nick ? st.nick : '尚未登记');
+      setText('[data-wo-status]', done === 3 ? '已核对' : '待校对');
+      setText('[data-wo-metric-done]', done + ' / 3');
+      setText('[data-wo-metric-labels]', String(labels.length));
+      setText('[data-wo-metric-unread]', unread + ' 封');
+      setText('[data-wo-metric-review]', reviewState);
+      setText('[data-wo-row-t0060-status]', done === 3 ? '三项已核对' : '待核对 ' + (3 - done) + ' 项');
+      setText('[data-wo-row-evidence-status]', done === 3 ? '三项客观记录已归档' : '已写入 ' + done + ' / 3 条');
+      setText('[data-wo-row-review-status]', reviewState);
+      setText('[data-wo-row-mail-status]', unread ? '有 1 封新通知' : '没有未读通知');
+      setText('[data-wo-row-progress-status]', '已打开 ' + labels.length + ' 条档案记录');
+      var rec = document.querySelector('[data-wo-recent]');
+      if (rec) {
+        if (labels.length) {
+          rec.hidden = false;
+          setText('[data-wo-recent-text]', labels.slice(0, 3).join('　｜　'));
+        } else {
+          rec.hidden = true;
+        }
+      }
+      return;
+    }
+
+    if (kind === 't0060') {
+      setText('[data-wo-status-tag]', '状态：' + (done === 3 ? '已核对' : '待校对'));
+      setText('[data-wo-nick]', st.nick || '无名校对员');
+      setText('[data-wo-checklist-title]', '本班待校清单（' + done + ' / 3）');
+      var keys = { time: 'chk_time', name: 'chk_name', msg: 'chk_msg' };
+      Object.keys(keys).forEach(function (k) {
+        var row = document.querySelector('[data-chk-row="' + k + '"]');
+        if (!row) return;
+        var stateEl = row.querySelector('[data-chk-state]');
+        var actionEl = row.querySelector('[data-chk-action]');
+        if (f[keys[k]]) {
+          if (stateEl) stateEl.innerHTML = '<span class="verify-ok">✓ 已核对</span>';
+          if (actionEl) actionEl.innerHTML = '<span class="msmall">已归档</span>';
+        } else {
+          if (stateEl) stateEl.innerHTML = '<span class="msmall">待核对</span>';
+          if (actionEl) actionEl.innerHTML = '<a href="' + rootLink('/workorder/check/' + k + '/') + '">去核对</a>';
+        }
+      });
+      var notes = checklistNotes(st), nb = document.querySelector('[data-wo-notes]');
+      if (nb) {
+        if (notes.length) {
+          nb.hidden = false;
+          nb.innerHTML = '<h2>系统批注</h2><div class="mnote">' + notes.map(function (n) { return '<div>' + escHtml(n) + '</div>'; }).join('') + '</div>';
+        } else {
+          nb.hidden = true; nb.innerHTML = '';
+        }
+      }
+      return;
+    }
+
+    if (kind === 'check-index') {
+      setText('[data-wo-check-heading]', '校对核验 · 本班待校清单（' + done + ' / 3）');
+      var listKeys = { time: 'chk_time', name: 'chk_name', msg: 'chk_msg' };
+      Object.keys(listKeys).forEach(function (k) {
+        var row = document.querySelector('[data-check-list-row="' + k + '"]');
+        if (!row) return;
+        var sEl = row.querySelector('[data-check-list-state]');
+        var aEl = row.querySelector('[data-check-list-action]');
+        if (f[listKeys[k]]) {
+          if (sEl) sEl.innerHTML = '<span class="verify-ok">✓ 已核对</span>';
+          if (aEl) aEl.innerHTML = '—';
+        } else {
+          if (sEl) sEl.innerHTML = '<span class="msmall">待核对</span>';
+          if (aEl) aEl.innerHTML = '<a href="' + rootLink('/workorder/check/' + k + '/') + '">去核对</a>';
+        }
+      });
+      var doneNote = document.querySelector('[data-wo-check-done-note]');
+      if (doneNote) doneNote.hidden = done !== 3;
+      return;
+    }
+
+    if (kind === 'check-item') {
+      var item = page.getAttribute('data-check-item');
+      var defMap = { time: ['chk_time', '时间戳异常'], name: ['chk_name', '值班名单异常'], msg: ['chk_msg', '待发留言异常'] };
+      var d = defMap[item] || ['', ''];
+      var passed = !!f[d[0]];
+      setText('[data-wo-check-heading]', '校对核验 · 本班待校清单（' + done + ' / 3）');
+      var formWrap = document.querySelector('[data-check-form-wrap]');
+      var doneBox = document.querySelector('[data-check-done]');
+      var msgEl = document.querySelector('[data-check-msg]');
+      if (passed) {
+        if (formWrap) formWrap.hidden = true;
+        if (doneBox) {
+          doneBox.hidden = false;
+          doneBox.innerHTML = '<div class="ok">✓ 本项已核对通过。</div><p class="msmall">查看已写入的客观记录：<a href="' + rootLink('/workorder/evidence/') + '">校对卷宗</a></p>';
+        }
+        if (msgEl) {
+          if (/[?&]checked=1(?:&|$)/.test(location.search)) {
+            msgEl.className = 'ok';
+            msgEl.style.display = 'block';
+            msgEl.textContent = '核对无误：已登记为「' + d[1] + '」的校对记录。';
+          } else {
+            msgEl.style.display = 'none'; msgEl.textContent = '';
+          }
+        }
+      } else {
+        if (formWrap) formWrap.hidden = false;
+        if (doneBox) { doneBox.hidden = true; doneBox.innerHTML = ''; }
+        if (msgEl) { msgEl.className = 'err'; msgEl.style.display = 'none'; msgEl.textContent = ''; }
+      }
+      var checkDoneNote = document.querySelector('[data-wo-check-done-note]');
+      if (checkDoneNote) checkDoneNote.hidden = done !== 3;
+      return;
+    }
+
+    if (kind === 'evidence') {
+      setText('[data-wo-evidence-count]', done + ' / 3');
+      var defs = [
+        { key: 'chk_time', no: '01', name: '时间戳异常', check: 'time', fact: '钟楼维修单 ZL-0060：1999-12-31 23:59:59 之后，授时记录缺少 1 秒；钟控器按整点报时，零点实际只响 11 下。', src: [['钟楼管理所维修单 ZL-0060', '/zl/wx/zl-0060/']] },
+        { key: 'chk_name', no: '02', name: '值班名单异常', check: 'name', fact: '临雾 OICQ 夜班值班账户 235960：最后登录时间显示为 1999-12-31 23:59:60，状态为“值班中 · 永久在线”。', src: [['OICQ 公开资料卡', '/qicq/cgi-bin/user_info?uin=235960'], ['零点的工作间', '/home/zhidian/']] },
+        { key: 'chk_msg', no: '03', name: '待发留言异常', check: 'msg', fact: '126 寻呼台 11 号坐席记录：201 卡（尾号 0413）于 23:58:04 拨入，寻呼代码 1213；23:59:30 寻呼 1213 与 OICQ 待发留言进入队列。', src: [['寻呼留言收藏馆', '/pager/memory/'], ['寻呼查询 1213', '/pager/query.asp?code=1213']] }
+      ];
+      defs.forEach(function (item) {
+        var el = document.querySelector('[data-ledger="' + item.key + '"]');
+        if (!el) return;
+        if (f[item.key]) {
+          el.className = 'ledger-item';
+          el.innerHTML = '<b>✓ 记录 ' + item.no + '　' + item.name + '</b><p>' + item.fact + '</p><p class="msmall">来源：' + item.src.map(function (s) { return '<a href="' + rootLink(s[1]) + '">' + s[0] + '</a>'; }).join('　｜　') + '</p>';
+        } else {
+          el.className = 'ledger-item pending';
+          el.innerHTML = '<b>待核对</b>　<span>' + item.name + '</span> <a href="' + rootLink('/workorder/check/' + item.check + '/') + '">去核对</a>';
+        }
+      });
+      return;
+    }
+
+    if (kind === 'timeline') {
+      var sealed = document.querySelector('[data-tl-sealed]');
+      var task = document.querySelector('[data-tl-task]');
+      var doneEl = document.querySelector('[data-tl-done]');
+      if (done < 3) {
+        if (sealed) sealed.hidden = false;
+        if (task) task.hidden = true;
+        if (doneEl) doneEl.hidden = true;
+        setText('[data-tl-sealed-count]', done + ' / 3');
+      } else if (f.review_ok) {
+        if (sealed) sealed.hidden = true;
+        if (task) task.hidden = true;
+        if (doneEl) doneEl.hidden = false;
+      } else {
+        if (sealed) sealed.hidden = true;
+        if (doneEl) doneEl.hidden = true;
+        if (task) task.hidden = false;
+        var box = task ? task.querySelector('[data-sortable]') : null;
+        var list = box ? box.querySelector('.sortlist') : null;
+        if (box && list && box.getAttribute('data-filled') !== '1') {
+          var cards = {
+            a: '23:58:04　201 卡（尾号 0413）拨入 126 人工台，由 11 号坐席受理。',
+            b: '201 卡通话 59 秒后挂机，卡内仅余 0.01 元。',
+            c: '23:59:30　寻呼 1213 与 OICQ 留言 Q-2000-0001 同时进入待发队列。',
+            d: '23:59:59　钟楼授时记录缺了 1 秒，维修单 ZL-0060 记为 23:59:60。',
+            e: '00:00:00　钟控器按整点报时，钟楼实际只响 11 下。'
+          };
+          var seq = ['c', 'a', 'e', 'd', 'b'];
+          list.innerHTML = seq.map(function (id) {
+            return '<li class="sortcard" data-card="' + id + '"><div class="sorttxt">' + cards[id] + '</div><div class="sortbtns"><button type="button" class="mbtn ghost" data-move="up" aria-label="上移这一条">上移</button> <button type="button" class="mbtn ghost" data-move="down" aria-label="下移这一条">下移</button></div></li>';
+          }).join('');
+          box.setAttribute('data-filled', '1');
+        }
+      }
+      return;
+    }
+
+    if (kind === 'progress') {
+      setText('[data-wo-done-title]', '已核对条目（' + done + ' / 3）');
+      var pKeys = { time: 'chk_time', name: 'chk_name', msg: 'chk_msg' };
+      Object.keys(pKeys).forEach(function (k) {
+        var row = document.querySelector('[data-progress-check="' + k + '"]');
+        if (!row) return;
+        var cell = row.querySelector('td:last-child');
+        if (cell) cell.innerHTML = f[pKeys[k]] ? '<span class="verify-ok">✓ 已核对</span>' : '<span class="msmall">待核对</span>';
+      });
+      setText('[data-wo-labels-title]', '已打开档案（' + labels.length + ' 条）');
+      var lbox = document.querySelector('[data-progress-labels]');
+      if (lbox) {
+        if (labels.length) lbox.innerHTML = '<ul class="mlist">' + labels.map(function (x) { return '<li>' + escHtml(x) + '</li>'; }).join('') + '</ul>';
+        else lbox.innerHTML = '<p class="msmall">尚未打开任何镜像档案。打开档案只计查阅，不计入核对完成度。</p>';
+      }
+      return;
+    }
+
+    if (kind === 'mailbox') {
+      var mnotes = checklistNotes(st);
+      var mbox = document.querySelector('[data-mail-notes]');
+      if (mbox) {
+        if (mnotes.length) mbox.innerHTML = '<div class="mail" style="border-left:4px solid #7a2e1d"><b>【系统】校对批注抄送</b> <span class="msmall">— 工单 T-0060 自动记录</span><div style="margin-top:8px">' + mnotes.map(escHtml).join('<br>') + '</div></div>';
+        else mbox.innerHTML = '';
+      }
+      return;
+    }
+  }
+
   function bindGlobalUI() {
     document.addEventListener('click', function (e) {
       var el = e.target;
@@ -414,6 +680,7 @@
       }
     } catch (e) {}
     applyArchiveState();
+    try { hydrateModern(); } catch (e) {}
     try { addPageStamp(); } catch (e) {}
     try { addSfxToggle(); } catch (e) {}
     bindGlobalUI();
