@@ -26,6 +26,18 @@
     return o;
   }
   var Q = parseQuery(LW_SEARCH);
+  try {
+    var rawAction = sessionStorage.getItem('lw235960_action');
+    if (rawAction) {
+      var act = JSON.parse(rawAction);
+      if (act && act.path === LW_PATH) {
+        sessionStorage.removeItem('lw235960_action');
+        for (var ak in act) {
+          if (ak !== 'path' && Object.prototype.hasOwnProperty.call(act, ak)) Q[ak] = String(act[ak]);
+        }
+      }
+    }
+  } catch (e) {}
   function qs(o) {
     var a = [];
     for (var k in o) if (o[k] !== undefined && o[k] !== null && o[k] !== '') a.push(encodeURIComponent(k) + '=' + encodeURIComponent(o[k]));
@@ -37,8 +49,17 @@
   function invisible() { return !!(window.LW && window.LW.isInvisible()); }
   function A(u, t, extra) { return '<a href="' + L(u) + '"' + (extra || '') + '>' + t + '</a>'; }
   function pbody(inner) { return '<div class="pagebody">' + inner + '</div>'; }
-  function isArchived() { return !!(window.LW && window.LW.result() === 'fixed'); }
+  function phase() {
+    if (window.LW && window.LW.phase) return window.LW.phase();
+    var r = (window.LW && window.LW.result) ? window.LW.result() : null;
+    return r === 'fixed' ? 'fixed' : (r === 'read' ? 'read' : 'pre');
+  }
+  function isArchived() { return phase() === 'fixed'; }
+  function isRead() { return phase() === 'read'; }
   function notFound() {
+    if (String(LW_PATH).indexOf('/system') === 0) {
+      return sys('HTTP 404 - 文件未找到', '<div style="background:#fff;color:#000;font-family:\'宋体\',SimSun;font-size:13px;line-height:1.8;padding:18px 22px;min-height:240px"><h1 style="font-size:20px;font-weight:normal;margin:0 0 10px">HTTP 404 - 文件未找到</h1><hr><p>无法找到您请求的文件：<b>' + esc(LW_PATH) + '</b></p><p style="color:#555">请确认文件名与扩展名（例如 <b>.asp</b>）是否完整。</p><p>返回 <a href="' + L('/system/duty_log.asp') + '" style="color:#00f">系统值班日志</a> ｜ <a href="' + L('/system/archive.asp') + '" style="color:#00f">归档回执</a></p></div>');
+    }
     return era('找不到服务器 · HTTP 404', hdr('portal'),
       pbody('<div class="mid" style="padding:30px 10px"><div style="font-size:26px;font-family:\'黑体\',SimHei;color:#004b8d">找不到服务器</div><p style="font-size:15px;margin:12px 0">您要访问的页面不存在，或已被删除、更名。</p><div class="err" style="display:inline-block;text-align:left">HTTP 404 - 文件未找到<br>Internet Explorer</div><p class="small" style="margin-top:14px">您访问的地址：' + esc(location.pathname) + '</p><p style="margin-top:14px">' + A('/www/', '返回临雾信息港首页') + ' ｜ ' + A('/so/', '使用临雾搜查找') + ' ｜ ' + A('/pager/', '寻呼查询') + '</p></div>'),
       FOOT.portal);
@@ -177,7 +198,7 @@
   window.LWR = {
     BASE: BASE, PATH: LW_PATH, SEARCH: LW_SEARCH, Q: Q,
     esc: esc, L: L, qs: qs, state: state, nick: nick, logged: logged, invisible: invisible,
-    A: A, pbody: pbody, isArchived: isArchived, notFound: notFound,
+    A: A, pbody: pbody, phase: phase, isArchived: isArchived, isRead: isRead, notFound: notFound,
     emit: emit, doc: doc, era: era, sys: sys, modern: modern, hdr: hdr, homeShell: homeShell, topbar: topbar, FOOT: FOOT,
     portalHeader: portalHeader, simpleHeader: simpleHeader, parseQuery: parseQuery, routes: {}
   };
